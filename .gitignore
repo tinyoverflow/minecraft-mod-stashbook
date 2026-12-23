@@ -1,3 +1,10 @@
 # Lokale Mockups, enthalten Texturen von Mojang und Resource Packs
 .superpowers/
+.direnv/
+.gradle/
+.kotlin/
+build/
+run/
 docs/superpowers/
+.idea/
+core.*

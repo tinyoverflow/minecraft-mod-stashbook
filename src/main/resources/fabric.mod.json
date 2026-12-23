@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "stashbook",
+  "version": "${version}",
+  "name": "Stashbook",
+  "description": "Remembers what is in your storage containers and lets you search them from anywhere.",
+  "authors": ["tinyoverflow"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      {
+        "adapter": "kotlin",
+        "value": "io.github.tinyoverflow.stashbook.client.StashbookClient"
+      }
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.4+kotlin.2.5.0"
+  }
+}
