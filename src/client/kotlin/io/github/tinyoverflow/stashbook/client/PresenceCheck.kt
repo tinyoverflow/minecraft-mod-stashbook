@@ -1,7 +1,10 @@
 package io.github.tinyoverflow.stashbook.client
 
 import io.github.tinyoverflow.stashbook.core.Absence
+import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.StorageKind
+import io.github.tinyoverflow.stashbook.mixin.BlockPredictionAccessor
+import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
@@ -11,7 +14,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
-/** Sieht einmal je Sekunde nach, ob bekannte Behälter noch stehen. Sucht nie nach unbekannten. */
+/** Vergisst abgebaute Behälter sofort und sieht einmal je Sekunde nach, ob die übrigen noch stehen. Sucht nie nach unbekannten. */
 object PresenceCheck {
     private const val TICKS = 20
 
@@ -23,9 +26,37 @@ object PresenceCheck {
     private val absence = Absence()
     private var ticks = 0
 
-    fun register() = ClientTickEvents.END_CLIENT_TICK.register { client -> if (++ticks % TICKS == 0) check(client) }
+    /** Vom Spieler abgebaute Orte mit der Nummer, unter der der Server den Abbau bestätigt. */
+    private val broken = HashMap<Place, Int>()
 
-    fun reset() = absence.reset()
+    fun register() {
+        ClientTickEvents.END_CLIENT_TICK.register { client -> if (++ticks % TICKS == 0) check(client) }
+        ClientPlayerBlockBreakEvents.AFTER.register { level, _, pos, _ ->
+            val world = WorldProbe.current ?: return@register
+            val place = Place(world, pos.toPoint())
+            if (Session.stash?.placesIn(world)?.containsKey(place) != true) return@register
+            broken[place] = (level as BlockPredictionAccessor).blockStatePredictionHandler.currentSequence()
+        }
+    }
+
+    fun reset() {
+        absence.reset()
+        broken.clear()
+    }
+
+    /** Lehnt der Server den Abbau ab, steht der Block jetzt schon wieder da. */
+    @JvmStatic
+    fun breakConfirmed(sequence: Int) {
+        val confirmed = broken.filterValues { it <= sequence }.keys
+        if (confirmed.isEmpty()) return
+        broken -= confirmed
+        val level = Minecraft.getInstance().level ?: return
+        val stash = Session.stash ?: return
+        val gone = confirmed.filter { storageKind(level.getBlockState(BlockPos(it.pos.x, it.pos.y, it.pos.z))) == null }
+        if (gone.isEmpty()) return
+        gone.forEach(stash::removePlace)
+        Session.changed(stash)
+    }
 
     private fun check(client: Minecraft) {
         val level = client.level ?: return

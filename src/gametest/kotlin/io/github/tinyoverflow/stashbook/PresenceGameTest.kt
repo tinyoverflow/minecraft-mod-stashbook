@@ -1,10 +1,14 @@
 package io.github.tinyoverflow.stashbook
 
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
+import io.github.tinyoverflow.stashbook.client.storageKind
 import io.github.tinyoverflow.stashbook.core.StorageKind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 
 /** Baut erfasste Behälter ab und prüft, was das Buch vergisst. */
 class PresenceGameTest : FabricClientGameTest {
@@ -38,7 +42,35 @@ class PresenceGameTest : FabricClientGameTest {
             waitUntilGone(context)
             context.onClient { check(tracked.single().kind == StorageKind.ENDER_CHEST) { "Bestand: $tracked" } }
             unseen(context, game)
+            brokenByPlayer(context, game)
         }
+    }
+
+    /** Selbst abgebaute Behälter verschwinden sofort, aber erst wenn der Server zustimmt. */
+    private fun brokenByPlayer(context: ClientGameTestContext, game: TestSingleplayerContext) {
+        var protect = true
+        PlayerBlockBreakEvents.BEFORE.register { _, _, _, _, _ -> !protect }
+        game.server.runCommand("gamemode creative @a")
+        context.place(game, 2, 0, "minecraft:chest[facing=west,type=right]")
+        context.place(game, 2, 1, "minecraft:chest[facing=west,type=left]")
+        track(context, 2, 0)
+        context.waitFor { it.player!!.isCreative }
+
+        breakBlock(context, 0)
+        context.onClient {
+            check(storageKind(it.level!!.getBlockState(BlockPos(2, FLOOR, 0))) != null) { "Truhe ist nicht geschützt" }
+            check(tracked.last().places.size == 2) { "Geschützte Truhe entfernt: $tracked" }
+        }
+        protect = false
+        breakBlock(context, 0)
+        context.onClient { check(tracked.last().places.single().pos.z == 1) { "Hälfte noch da: $tracked" } }
+        breakBlock(context, 1)
+        context.onClient { check(tracked.single().kind == StorageKind.ENDER_CHEST) { "Nicht sofort entfernt: $tracked" } }
+    }
+
+    private fun breakBlock(context: ClientGameTestContext, z: Int) {
+        context.onClient { it.gameMode!!.startDestroyBlock(BlockPos(2, FLOOR, z), Direction.UP) }
+        context.waitTicks(5)
     }
 
     /** Manche Server verbergen Truhen, die der Spieler nicht sehen kann. Dann zählt ihr Fehlen nicht. */
