@@ -37,5 +37,6 @@
   "stashbook.settings.design.pack": "Resource pack",
   "stashbook.settings.design.pack.hint": "Textures of your pack",
   "stashbook.settings.design.server_override": "The server's resource pack changes the interface, so you see the light book here.",
-  "stashbook.settings.more": "More settings are coming in later versions."
+  "stashbook.settings.more": "More settings are coming in later versions.",
+  "stashbook.diagnose.usage": "Usage: /stashbook world <name>"
 }

@@ -10,7 +10,7 @@ Auf Servern mit Proxy sehen mehrere Welten für den Client oft gleich aus. Mit d
 ## Messen
 
 1. Einen Unterserver betreten.
-2. `/stashbook world <Name>` eingeben, zum Beispiel `/stashbook world Survival 1`. Der Befehl bleibt im Client, der Server bekommt ihn nicht. Im Chat erscheint eine Bestätigung.
+2. `/stashbook world <Name>` eingeben, zum Beispiel `/stashbook world Survival 1`. Der Befehl bleibt im Client, der Server bekommt ihn nicht. Vertippst du dich beim Wort `stashbook`, geht die Eingabe wie jeder unbekannte Befehl an den Server. Im Chat erscheint eine Bestätigung.
 3. Dasselbe auf jedem weiteren Unterserver und dort auch im Nether, im Ende und in der Farmwelt.
 4. Jeden Ort **ein zweites Mal** betreten und den Befehl mit demselben Namen wiederholen. Nur so zeigt sich, ob die Merkmale gleich bleiben.
 5. Auf zwei Unterservern in die Endertruhe schauen und notieren, ob derselbe Inhalt darin liegt.

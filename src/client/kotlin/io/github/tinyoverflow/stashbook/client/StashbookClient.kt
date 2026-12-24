@@ -1,6 +1,7 @@
 package io.github.tinyoverflow.stashbook.client
 
 import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.brigadier.Command
 import com.mojang.brigadier.arguments.StringArgumentType
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.skin.Skins
@@ -8,6 +9,7 @@ import io.github.tinyoverflow.stashbook.core.BlockPoint
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -70,7 +72,13 @@ object StashbookClient : ClientModInitializer {
                     0
                 }
             }
-            dispatcher.register(ClientCommands.literal(MOD_ID).then(ClientCommands.literal("world").then(note)))
+            // Befehle ohne eigene Ausführung würde Fabric an den Server weiterreichen.
+            val usage = Command<FabricClientCommandSource> { context ->
+                context.source.sendError(Component.translatable("stashbook.diagnose.usage"))
+                0
+            }
+            val world = ClientCommands.literal("world").executes(usage).then(note)
+            dispatcher.register(ClientCommands.literal(MOD_ID).executes(usage).then(world))
         }
     }
 }
