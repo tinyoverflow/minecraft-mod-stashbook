@@ -62,6 +62,7 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         input.setMaxLength(64)
         input.value = typed
         input.setResponder(::onQuery)
+        input.visible = tab == Tab.SEARCH
         addWidget(input)
     }
 
@@ -158,6 +159,7 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
 
     private fun open(next: Tab) {
         tab = next
+        input.visible = next == Tab.SEARCH
         if (next == Tab.SEARCH) setFocused(input) else clearFocus()
     }
 
