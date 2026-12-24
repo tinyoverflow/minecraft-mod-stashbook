@@ -7,13 +7,13 @@ import java.net.http.HttpRequest.BodyPublishers
 import java.net.http.HttpResponse.BodyHandlers
 
 /**
- * Gleicht Kurzbeschreibung, Icon und Galerie der Modrinth-Seite ab. Das Modrinth-Plugin kann das nicht.
- * Die Kurzbeschreibung ist der erste Textabsatz der README. Für die Galerie ist der Ordner gallery maßgeblich: Bilder, die nur auf der Seite liegen, werden dort gelöscht.
+ * Gleicht Kurzbeschreibung, Links, Icon und Galerie der Modrinth-Seite ab. Das Modrinth-Plugin kann das nicht.
+ * Die Kurzbeschreibung ist der erste Textabsatz der README, die Links stehen unter contact in fabric.mod.json. Für die Galerie ist der Ordner gallery maßgeblich: Bilder, die nur auf der Seite liegen, werden dort gelöscht.
  * Probelauf ohne Änderungen: ./gradlew modrinthSyncPage -PmodrinthDebug
  */
 tasks.register("modrinthSyncPage") {
     group = "publishing"
-    description = "Updates summary, icon and gallery of the Modrinth project."
+    description = "Updates summary, links, icon and gallery of the Modrinth project."
     notCompatibleWithConfigurationCache("Nutzt das Skript zur Laufzeit.")
 
     doLast {
@@ -54,22 +54,23 @@ tasks.register("modrinthSyncPage") {
         }
 
         def online = []
-        def currentSummary = null
+        def page = [:]
         if (id && token) {
             def answer = send(HttpRequest.newBuilder(URI.create("$api/project/$id")).header("Authorization", token))
-            def page = new JsonSlurper().parse(answer, "UTF-8")
-            currentSummary = page.description
+            page = new JsonSlurper().parse(answer, "UTF-8")
             online = (page.gallery ?: []).collect {
                 // Ohne Token, die Bilder liegen auf einem anderen Server.
                 it + [bytes: send(HttpRequest.newBuilder(URI.create(it.raw_url ?: it.url)))]
             }
         }
 
-        if (summary != currentSummary) {
-            logger.lifecycle((dryRun ? "[dry run] " : "") + "Summary: $summary")
+        def contact = new JsonSlurper().parse(file("src/main/resources/fabric.mod.json"), "UTF-8").contact
+        def details = [description: summary, source_url: contact.sources, issues_url: contact.issues].findAll { key, value -> page[key] != value }
+        if (details) {
+            details.each { key, value -> logger.lifecycle((dryRun ? "[dry run] " : "") + "$key: $value") }
             if (!dryRun) send(HttpRequest.newBuilder(URI.create("$api/project/$id"))
                 .header("Authorization", token).header("Content-Type", "application/json")
-                .method("PATCH", BodyPublishers.ofString(JsonOutput.toJson([description: summary]))))
+                .method("PATCH", BodyPublishers.ofString(JsonOutput.toJson(details))))
         }
         change("Icon", "PATCH", "icon", [ext: "png"], file("src/main/resources/assets/stashbook/icon.png").bytes)
         def kept = []
