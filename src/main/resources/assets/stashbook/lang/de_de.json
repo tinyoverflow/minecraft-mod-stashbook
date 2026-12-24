@@ -28,6 +28,7 @@
   "stashbook.action.mark": "Markieren",
   "stashbook.action.mark_world": "In der Welt markieren",
   "stashbook.action.remove": "Aus dem Buch entfernen",
+  "stashbook.packed": "in %s",
   "stashbook.later": "Kommt in einer späteren Version",
   "stashbook.settings.design": "Design",
   "stashbook.settings.design.light": "Buch hell",

@@ -69,12 +69,18 @@ class Labels(client: Minecraft) {
 
     /** Entfernung in der aktuellen Welt, sonst Koordinaten, bei Endertruhen nichts. */
     fun place(hit: Hit): String? {
-        val pos = hit.container.pos ?: return null
-        val distance = hit.distance ?: return "${pos.x}, ${pos.y}, ${pos.z}"
+        val distance = hit.distance ?: return coordinates(hit)
         return counted("stashbook.distance", distance.toLong())
     }
 
-    fun coordinates(container: StoredContainer): String? = container.pos?.let { "${it.x}, ${it.y}, ${it.z}" }
+    fun coordinates(hit: Hit): String? = hit.place?.pos?.let { "${it.x}, ${it.y}, ${it.z}" }
+
+    /** Nennt die Verpackung, wenn das Item nur in einer steckt: „in Shulker-Kiste“. */
+    fun packaging(hit: Hit, item: ItemKey): String? {
+        if (!hit.packed) return null
+        val entry = hit.container.slots.firstOrNull { it.packed(item) > 0 } ?: return null
+        return tr("stashbook.packed", name(entry.item))
+    }
 
     fun seen(at: Instant): String = when (val days = daysAgo(at, Instant.now(), zone)) {
         0 -> tr("stashbook.seen.today")

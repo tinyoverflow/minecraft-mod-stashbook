@@ -2,6 +2,7 @@ package io.github.tinyoverflow.stashbook.client
 
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
+import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.SlotEntry
 import io.github.tinyoverflow.stashbook.core.StorageKind
 import io.github.tinyoverflow.stashbook.core.StoredContainer
@@ -24,7 +25,8 @@ object DemoStock {
                 else -> BlockPoint(-112 + away, 71, 88)
             }
             result += StoredContainer(
-                id = "demo-${result.size}", world = place, pos = pos, kind = kind, name = name?.let(::cleanName), size = size,
+                id = "demo-${result.size}", server = place.server, group = "demo",
+                places = listOfNotNull(pos?.let { Place(place, it) }), kind = kind, name = name?.let(::cleanName), size = size,
                 slots = split(*stacks).mapIndexed { slot, (item, count) -> SlotEntry(slot, item, count) },
                 lastSeen = now.minus(Duration.ofDays(days)),
             )

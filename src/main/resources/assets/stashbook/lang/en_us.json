@@ -28,6 +28,7 @@
   "stashbook.action.mark": "Highlight",
   "stashbook.action.mark_world": "Highlight in world",
   "stashbook.action.remove": "Remove from book",
+  "stashbook.packed": "in %s",
   "stashbook.later": "Coming in a later version",
   "stashbook.settings.design": "Design",
   "stashbook.settings.design.light": "Light book",

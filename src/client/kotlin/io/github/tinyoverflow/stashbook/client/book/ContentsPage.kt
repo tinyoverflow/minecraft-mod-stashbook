@@ -32,12 +32,13 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
         val x = 213 + slot % 9 * 18
         val y = 36 + slot / 9 * 18
         val entry = slots[slot]
-        pen.skin.slot(pen.g, x, y, highlighted = entry?.item == wanted)
+        val match = entry != null && (entry.item == wanted || entry.packed(wanted) > 0)
+        pen.skin.slot(pen.g, x, y, highlighted = match)
         if (entry == null) return
         val stack = labels.stack(entry.item)
         pen.g.fakeItem(stack, x + 1, y + 1)
         val count = if (entry.count > 1) entry.count.toString() else ""
-        if (entry.item == wanted) {
+        if (match) {
             pen.g.itemDecorations(pen.font, stack, x + 1, y + 1, count)
         } else {
             // Nicht gesuchte Items treten auf 30 % zurück, ihre Menge bleibt lesbar.

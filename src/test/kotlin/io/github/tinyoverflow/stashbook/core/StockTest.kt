@@ -3,6 +3,7 @@ package io.github.tinyoverflow.stashbook.core
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -16,14 +17,17 @@ class StockTest {
     private val origin = BlockPoint(0, 64, 0)
 
     private var nextId = 0
-    private fun container(world: WorldKey, x: Int, vararg stacks: Pair<ItemKey, Int>, kind: StorageKind = StorageKind.CHEST) =
-        StoredContainer(
-            id = "c${nextId++}", world = world,
-            pos = if (kind == StorageKind.ENDER_CHEST) null else BlockPoint(x, 64, 0),
-            kind = kind, name = null, size = 27,
-            slots = stacks.mapIndexed { slot, (item, count) -> SlotEntry(slot, item, count) },
-            lastSeen = Instant.EPOCH,
-        )
+    private fun stored(kind: StorageKind, places: List<Place>, slots: List<SlotEntry>, server: String = "mc.example") = StoredContainer(
+        id = "c${nextId++}", server = server, group = "g", places = places, kind = kind, name = null, size = 27,
+        slots = slots, lastSeen = Instant.EPOCH,
+    )
+
+    private fun container(world: WorldKey, x: Int, vararg stacks: Pair<ItemKey, Int>) = stored(
+        StorageKind.CHEST, listOf(at(world, x)), stacks.mapIndexed { slot, (item, count) -> SlotEntry(slot, item, count) }, world.server,
+    )
+
+    private fun ender(vararg places: Place, count: Int = 7) = stored(StorageKind.ENDER_CHEST, places.toList(), listOf(SlotEntry(0, quartz, count)))
+    private fun at(world: WorldKey, x: Int) = Place(world, BlockPoint(x, 64, 0))
 
     @Test fun `totals summiert und sortiert nach Menge dann id`() {
         val apple = ItemKey("minecraft:apple")
@@ -50,7 +54,7 @@ class StockTest {
             container(nether, 0, quartz to 64),
             container(overworld, 48, quartz to 1),
             container(end, 0, quartz to 500),
-            container(overworld, 0, quartz to 7, kind = StorageKind.ENDER_CHEST),
+            ender(),
             container(overworld, 12, quartz to 2),
             container(nether, 0, quartz to 384),
             container(overworld, 3, stone to 64),
@@ -75,5 +79,48 @@ class StockTest {
     @Test fun `keine leere Gruppe und nie ein anderer Server`() {
         val groups = locate(listOf(container(nether, 1, quartz to 1), container(foreign, 1, quartz to 1)), quartz, overworld, origin)
         assertEquals(nether, assertIs<HitGroup.Other>(groups.single()).world)
+    }
+
+    @Test fun `Endertruhe steht einmal am naechsten Ort`() {
+        val chest = ender(at(overworld, 40), at(overworld, 14), at(nether, 1), count = 87)
+        val hit = assertIs<HitGroup.Current>(locate(listOf(chest), quartz, overworld, origin).single()).hits.single()
+        assertEquals(14, hit.distance)
+        assertEquals(at(overworld, 14), hit.place)
+        assertEquals(listOf(ItemTotal(quartz, 87)), totals(listOf(chest), "mc.example"))
+    }
+
+    @Test fun `Endertruhe ohne Ort in dieser Welt steht unter Ueberall`() {
+        val groups = locate(listOf(ender(at(nether, 3)), ender()), quartz, overworld, origin)
+        val hits = assertIs<HitGroup.Everywhere>(groups.single()).hits
+        assertEquals(listOf(null, null), hits.map { it.place })
+        assertEquals(listOf(null, null), hits.map { it.distance })
+    }
+
+    private val shulker = ItemKey("minecraft:shulker_box")
+    private val bundle = ItemKey("minecraft:bundle")
+    private fun chest(vararg slots: SlotEntry) = stored(StorageKind.CHEST, listOf(at(overworld, 5)), slots.toList())
+
+    @Test fun `verpackte Items zaehlen mit`() {
+        val chest = chest(SlotEntry(0, shulker, 1, listOf(ItemCount(quartz, 27))))
+        assertEquals(setOf(ItemTotal(quartz, 27), ItemTotal(shulker, 1)), totals(listOf(chest), "mc.example").toSet())
+        val hit = locate(listOf(chest), quartz, overworld, origin).single().hits.single()
+        assertEquals(27, hit.count)
+        assertTrue(hit.packed)
+        assertFalse(locate(listOf(chest), shulker, overworld, origin).single().hits.single().packed)
+    }
+
+    @Test fun `lose und verpackt zusammen gilt nicht als verpackt`() {
+        val chest = chest(SlotEntry(0, shulker, 1, listOf(ItemCount(quartz, 27))), SlotEntry(1, quartz, 3))
+        val hit = locate(listOf(chest), quartz, overworld, origin).single().hits.single()
+        assertEquals(30, hit.count)
+        assertFalse(hit.packed)
+    }
+
+    @Test fun `gestapelte Verpackungen zaehlen mehrfach`() =
+        assertEquals(10, totals(listOf(chest(SlotEntry(0, bundle, 2, listOf(ItemCount(quartz, 5))))), "mc.example").first { it.item == quartz }.count)
+
+    @Test fun `grosse Truhe zaehlt ab der naeheren Haelfte`() {
+        val chest = stored(StorageKind.LARGE_CHEST, listOf(at(overworld, 13), at(overworld, 12)), listOf(SlotEntry(0, quartz, 1)))
+        assertEquals(12, locate(listOf(chest), quartz, overworld, origin).single().hits.single().distance)
     }
 }

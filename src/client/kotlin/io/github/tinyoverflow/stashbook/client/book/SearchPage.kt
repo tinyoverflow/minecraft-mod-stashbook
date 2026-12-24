@@ -138,10 +138,10 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         pen.g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
         pen.text(shown, x + 23, y + 3, colors.text, colors.shadow)
         pen.textRight(count, x + w - 4, y + 3, colors.number, colors.shadow)
-        val details = listOfNotNull(labels.place(hit), labels.seen(container.lastSeen)).joinToString(" · ")
+        val details = listOfNotNull(selected?.let { labels.packaging(hit, it.item) }, labels.place(hit), labels.seen(container.lastSeen)).joinToString(" · ")
         pen.text(fitText(details, w - 27, pen.measure), x + 23, y + 12, colors.muted, colors.shadow)
         if (pen.hovers(view) && pen.hovers(Area(x, y, w, ROW))) {
-            val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(container)).joinToString(" · ")
+            val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
             pen.tooltip = listOf(Component.literal(name), Component.literal(where).withColor(0xaaaaaa))
         }
     }
