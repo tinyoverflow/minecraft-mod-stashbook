@@ -13,7 +13,7 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
     private val subtitle = listOfNotNull(labels.kind(container.kind), labels.place(hit)).joinToString(" · ")
 
     fun draw(pen: Pen) {
-        val colors = pen.skin.right
+        val colors = pen.skin.page
         pen.button(BookScreen.BACK_BUTTON, "<")
         pen.g.fakeItem(labels.icon(container.kind), 226, 10)
         pen.text(fitText(labels.name(container), 136, pen.measure), 246, 10, colors.text, colors.shadow)
@@ -24,8 +24,7 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
 
         pen.text(labels.seenExactly(container.lastSeen), 208, 149, colors.muted, colors.shadow)
         pen.text(labels.tr("stashbook.contents.filled", container.slots.size, container.size), 208, 159, colors.muted, colors.shadow)
-        pen.laterButton(Area(206, 171, 86, 17), labels.tr("stashbook.action.rename"))
-        pen.laterButton(Area(296, 171, 86, 17), labels.tr("stashbook.action.remove"))
+        pen.laterButton(Area(206, 171, 176, 17), labels.tr("stashbook.action.remove"))
         pen.laterButton(Area(206, 190, 176, 17), labels.tr("stashbook.action.mark_world"), ButtonStyle.PRIMARY)
     }
 
@@ -43,7 +42,7 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
         } else {
             // Nicht gesuchte Items treten auf 30 % zurück, ihre Menge bleibt lesbar.
             pen.g.fill(x + 1, y + 1, x + 17, y + 17, (pen.skin.slotFill and 0xffffff) or (0xb3 shl 24))
-            pen.textRight(count, x + 17, y + 10, pen.skin.right.muted)
+            pen.textRight(count, x + 17, y + 10, pen.skin.slotMuted)
         }
         if (pen.hovers(Area(x, y, 18, 18))) {
             pen.tooltip = listOf(Component.literal(labels.name(entry.item)), Component.literal(labels.count(entry.count.toLong())))

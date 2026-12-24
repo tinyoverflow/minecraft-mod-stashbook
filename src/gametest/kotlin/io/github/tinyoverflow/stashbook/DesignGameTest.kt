@@ -1,0 +1,125 @@
+package io.github.tinyoverflow.stashbook
+
+import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.skin.Design
+import io.github.tinyoverflow.stashbook.client.skin.PackSkin
+import io.github.tinyoverflow.stashbook.client.skin.PaperSkin
+import io.github.tinyoverflow.stashbook.client.skin.Skins
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
+import net.minecraft.server.packs.PackLocationInfo
+import net.minecraft.server.packs.PackResources
+import net.minecraft.server.packs.repository.PackSource
+import net.minecraft.server.packs.resources.Resource
+import net.minecraft.server.packs.resources.ResourceManager
+import java.util.Optional
+
+/** Prüft Designwahl, Wechsel der Resource Packs bei offenem Buch und den Schutz vor Server-Packs. */
+class DesignGameTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        context.useGerman()
+        context.worldBuilder().create().use {
+            context.window(1680, 944, 4)
+            chooseInSettings(context)
+            screenshots(context)
+            survivesReload(context)
+            ignoresServerPack(context)
+        }
+        Skins.design = Design.LIGHT
+    }
+
+    private fun chooseInSettings(context: ClientGameTestContext) {
+        context.openBook()
+        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.input.setCursorPos(1.0, 1.0)
+        context.takeScreenshot("settings-light")
+        for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
+            val row = BookScreen.designArea(design)
+            context.click(row.centerX, row.centerY)
+            context.onClient { check(Skins.design == design) { "$design erwartet, ist ${Skins.design}" } }
+        }
+        context.click(BookScreen.tabArea(0).centerX, BookScreen.tabArea(0).centerY)
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.book { check(it.results.size == 5) { "Suche nach den Einstellungen ohne Fokus: '${it.query}'" } }
+    }
+
+    private fun screenshots(context: ClientGameTestContext) {
+        for (design in listOf(Design.DARK, Design.PACK)) {
+            Skins.design = design
+            context.designShots("book-${design.name.lowercase()}")
+            context.window(640, 480, 2)
+            context.openBook()
+            context.takeScreenshot("book-${design.name.lowercase()}-small")
+            context.window(1680, 944, 4)
+        }
+    }
+
+    private fun survivesReload(context: ClientGameTestContext) {
+        Skins.design = Design.PACK
+        context.openBook()
+        val before = Skins.active()
+        // Auf halben Pixeln zeigen die Kachelgrenzen der Pack-Texturen helle Linien.
+        context.book {
+            val scale = it.minecraftScale()
+            val (x, y) = it.toScreen(0.0, 0.0)
+            check(isWhole(x * scale) && isWhole(y * scale)) { "Buch beginnt bei ${x * scale}, ${y * scale}" }
+        }
+        context.reloadPacks()
+        context.onClient {
+            check(it.gui.screen() is BookScreen) { "Buch nach dem Neuladen geschlossen" }
+            check(Skins.active() is PackSkin && Skins.active() !== before) { "Farben nicht neu bestimmt" }
+        }
+    }
+
+    private fun ignoresServerPack(context: ClientGameTestContext) {
+        for (source in listOf(PackSource.SERVER, PackSource.WORLD)) {
+            context.onClient { client ->
+                Skins.reload(foreignSlot(client.resourceManager, source))
+                check(Skins.serverOverride && Skins.active() is PaperSkin) { "Server-Pack wird benutzt" }
+            }
+        }
+        context.openBook()
+        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.input.setCursorPos(1.0, 1.0)
+        context.takeScreenshot("settings-server-pack")
+        context.onClient {
+            Skins.reload(it.resourceManager)
+            check(!Skins.serverOverride && Skins.active() is PackSkin) { "Schutz bleibt nach dem Verlassen aktiv" }
+        }
+    }
+
+    /** Tut so, als käme nur der Platz-Hintergrund aus einem Pack mit der Herkunft [source]. */
+    private fun foreignSlot(real: ResourceManager, source: PackSource) = object : ResourceManager by real {
+        override fun getResource(id: Identifier): Optional<Resource> {
+            val resource = real.getResource(id)
+            if (id.path != "textures/gui/sprites/container/slot.png") return resource
+            val pack = object : PackResources by resource.get().source() {
+                override fun location() = PackLocationInfo("foreign", Component.literal("foreign"), source, Optional.empty())
+            }
+            return Optional.of(Resource(pack, { resource.get().open() }))
+        }
+    }
+}
+
+private fun BookScreen.minecraftScale() = net.minecraft.client.Minecraft.getInstance().window.guiScale.toDouble()
+private fun isWhole(value: Double) = kotlin.math.abs(value - Math.rint(value)) < 0.001
+
+internal fun ClientGameTestContext.designShots(prefix: String) {
+    openBook()
+    takeScreenshot("$prefix-grid")
+    input.typeChars("kupfer")
+    waitTick()
+    takeScreenshot("$prefix-list")
+    click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+    input.setCursorPos(1.0, 1.0)
+    takeScreenshot("$prefix-contents")
+}
+
+internal fun ClientGameTestContext.reloadPacks() {
+    val reload = computeOnClient<java.util.concurrent.CompletableFuture<Void>, RuntimeException> { it.reloadResourcePacks() }
+    waitFor({ reload.isDone && it.gui.overlay() == null }, 2400)
+    waitTick()
+}

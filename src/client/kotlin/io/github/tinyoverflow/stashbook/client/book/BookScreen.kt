@@ -1,7 +1,7 @@
 package io.github.tinyoverflow.stashbook.client.book
 
-import io.github.tinyoverflow.stashbook.client.skin.BookSkin
-import io.github.tinyoverflow.stashbook.client.skin.PaperSkin
+import io.github.tinyoverflow.stashbook.client.skin.Design
+import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
@@ -17,6 +17,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.util.Optional
@@ -32,7 +33,8 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
     private val all = totals(stock, world.server)
     private val search = SearchPage(labels, all) { locate(stock, it, world, player) }
     private var contents: ContentsPage? = null
-    private val skin: BookSkin = PaperSkin("light")
+    private val settings = SettingsPage(labels)
+    private var tab = Tab.SEARCH
     private lateinit var input: EditBox
 
     private var scale = 1f
@@ -49,8 +51,8 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
 
     override fun init() {
         scale = bookScale(width, height, TOTAL_WIDTH, HEIGHT)
-        originX = (width - TOTAL_WIDTH * scale) / 2 + TABS_WIDTH * scale
-        originY = (height - HEIGHT * scale) / 2
+        originX = wholePixel((width - TOTAL_WIDTH * scale) / 2 + TABS_WIDTH * scale)
+        originY = wholePixel((height - HEIGHT * scale) / 2)
 
         val typed = if (::input.isInitialized) input.value else ""
         val x = 20 + font.width(labels.tr("stashbook.search.label"))
@@ -58,13 +60,20 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         input.isBordered = false
         input.setTextShadow(false)
         input.setMaxLength(64)
-        input.setCanLoseFocus(false)
         input.value = typed
         input.setResponder(::onQuery)
         addWidget(input)
     }
 
-    override fun setInitialFocus() = setInitialFocus(input)
+    /** Auf halben Bildschirmpixeln zeigen gekachelte Texturen an jeder Kachelgrenze eine Linie. */
+    private fun wholePixel(value: Float): Float {
+        val guiScale = minecraft.window.guiScale
+        return Math.round(value * guiScale).toFloat() / guiScale
+    }
+
+    override fun setInitialFocus() {
+        if (tab == Tab.SEARCH) setInitialFocus(input)
+    }
 
     override fun removed() {
         input.isFocused = false
@@ -84,6 +93,7 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
     private fun bookY(y: Double) = (y - originY) / scale
 
     override fun extractRenderState(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        val skin = Skins.active()
         val pen = Pen(g, font, skin, bookX(mouseX.toDouble()), bookY(mouseY.toDouble()))
         val pose = g.pose()
         pose.pushMatrix()
@@ -91,31 +101,36 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         pose.scale(scale, scale)
         drawTabs(pen)
         skin.background(g, 0, 0)
-        drawSearchField(pen, delta)
-        search.drawLeft(pen)
-        contents?.draw(pen) ?: search.drawRight(pen)
+        if (tab == Tab.SETTINGS) {
+            settings.draw(pen)
+        } else {
+            drawSearchField(pen, delta)
+            search.drawLeft(pen)
+            contents?.draw(pen) ?: search.drawRight(pen)
+        }
         pose.popMatrix()
         pen.tooltip?.let { g.setTooltipForNextFrame(font, it, Optional.empty(), mouseX, mouseY) }
     }
 
     private fun drawTabs(pen: Pen) {
-        TABS.forEachIndexed { i, (icon, title) ->
-            val area = tabArea(i)
-            val active = i == 0
+        for (tab in Tab.entries) {
+            val area = tabArea(tab.ordinal)
+            val active = tab == this.tab
             val x = area.x + if (active) 0 else 3
-            skin.tab(pen.g, x, area.y, active)
-            pen.g.fakeItem(icon.value, x + 1, area.y + 3)
+            pen.skin.tab(pen.g, x, area.y, active)
+            pen.g.fakeItem(tab.icon, x + 1, area.y + 3)
             if (pen.hovers(area)) {
                 pen.tooltip = listOfNotNull(
-                    Component.translatable(title),
-                    if (active) null else Component.translatable("stashbook.later").withColor(0xaaaaaa),
+                    Component.translatable(tab.title),
+                    if (tab.ready) null else Component.translatable("stashbook.later").withColor(0xaaaaaa),
                 )
             }
         }
     }
 
     private fun drawSearchField(pen: Pen, delta: Float) {
-        val colors = skin.left
+        val skin = pen.skin
+        val colors = skin.page
         pen.textCenter(title.string, 101, 13, colors.heading, colors.shadow)
         pen.line(40, 23, 122, colors.line)
         pen.text(labels.tr("stashbook.search.label"), 16, 31, colors.muted, colors.shadow)
@@ -130,9 +145,20 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         val x = bookX(event.x())
         val y = bookY(event.y())
         if (event.button() != LEFT_BUTTON) return false
+        Tab.entries.firstOrNull { it.ready && tabArea(it.ordinal).contains(x, y) }?.let {
+            open(it)
+            clickSound()
+            return true
+        }
+        if (tab == Tab.SETTINGS) return settings.click(x, y).also { if (it) clickSound() }
         if (input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
         if (leftScroll.grab(x, y) || contents == null && rightScroll.grab(x, y)) return true
         return clickPages(x, y).also { if (it) clickSound() }
+    }
+
+    private fun open(next: Tab) {
+        tab = next
+        if (next == Tab.SEARCH) setFocused(input) else clearFocus()
     }
 
     private fun clickPages(x: Double, y: Double): Boolean {
@@ -166,6 +192,7 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontal: Double, vertical: Double): Boolean {
+        if (tab != Tab.SEARCH) return false
         val x = bookX(mouseX)
         val area = if (x < PAGE_FOLD) leftScroll else if (contents == null) rightScroll else return false
         area.offset -= (vertical * SCROLL_STEP).toInt()
@@ -174,6 +201,14 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
 
     private fun clickSound() =
         minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
+
+    private enum class Tab(item: () -> Item, val title: String, val ready: Boolean) {
+        SEARCH({ Items.SPYGLASS }, "stashbook.tab.search", ready = true),
+        CONTAINERS({ Items.CHEST }, "stashbook.tab.containers", ready = false),
+        SETTINGS({ Items.COMPARATOR }, "stashbook.tab.settings", ready = true);
+
+        val icon: ItemStack by lazy { ItemStack(item()) }
+    }
 
     companion object {
         const val WIDTH = 396
@@ -188,12 +223,7 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         val MARK_BUTTON = Area(296, 190, 86, 17)
         val BACK_BUTTON = Area(206, 10, 16, 17)
 
-        private val TABS = listOf(
-            lazy { ItemStack(Items.SPYGLASS) } to "stashbook.tab.search",
-            lazy { ItemStack(Items.CHEST) } to "stashbook.tab.containers",
-            lazy { ItemStack(Items.COMPARATOR) } to "stashbook.tab.settings",
-        )
-
         fun tabArea(index: Int) = Area(-16, 16 + index * 27, 17, 22)
+        fun designArea(design: Design) = SettingsPage.area(design)
     }
 }

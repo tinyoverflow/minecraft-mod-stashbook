@@ -27,7 +27,15 @@
   "stashbook.action.contents": "Contents",
   "stashbook.action.mark": "Highlight",
   "stashbook.action.mark_world": "Highlight in world",
-  "stashbook.action.rename": "Rename",
-  "stashbook.action.remove": "Remove",
-  "stashbook.later": "Coming in a later version"
+  "stashbook.action.remove": "Remove from book",
+  "stashbook.later": "Coming in a later version",
+  "stashbook.settings.design": "Design",
+  "stashbook.settings.design.light": "Light book",
+  "stashbook.settings.design.light.hint": "Paper, dark text",
+  "stashbook.settings.design.dark": "Dark book",
+  "stashbook.settings.design.dark.hint": "Dark pages, light text",
+  "stashbook.settings.design.pack": "Resource pack",
+  "stashbook.settings.design.pack.hint": "Textures of your pack",
+  "stashbook.settings.design.server_override": "The server's resource pack changes the interface, so you see the light book here.",
+  "stashbook.settings.more": "More settings are coming in later versions."
 }

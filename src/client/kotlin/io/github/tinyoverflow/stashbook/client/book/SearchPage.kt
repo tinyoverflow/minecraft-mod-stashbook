@@ -51,7 +51,7 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
     }
 
     fun drawLeft(pen: Pen) {
-        val colors = pen.skin.left
+        val colors = pen.skin.page
         if (results.isEmpty()) {
             pen.textCenter(labels.tr("stashbook.search.empty"), 102, 90, colors.muted, colors.shadow)
         } else {
@@ -77,13 +77,13 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
     }
 
     private fun drawList(pen: Pen) {
-        val colors = pen.skin.left
+        val colors = pen.skin.page
         val x = leftScroll.view.x
         val w = leftScroll.view.w - if (leftScroll.scrolls) 8 else 0
         results.forEachIndexed { i, total ->
             val y = leftScroll.view.y + i * ROW - leftScroll.offset
             if (y + ROW <= leftScroll.view.y || y >= leftScroll.view.y + leftScroll.view.h) return@forEachIndexed
-            if (total == selected) pen.skin.selection(pen.g, x, y, w, ROW - 1)
+            if (total == selected) pen.skin.selection(pen.g, x, y, w, ROW - 1, onList = false)
             pen.g.fakeItem(labels.stack(total.item), x + 3, y + 2)
             val count = labels.count(total.count)
             val name = labels.name(total.item)
@@ -102,7 +102,7 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
 
     fun drawRight(pen: Pen) {
         val total = selected ?: return
-        val colors = pen.skin.right
+        val colors = pen.skin.page
         pen.g.fakeItem(labels.stack(total.item), 207, 10)
         val count = labels.count(total.count)
         val name = labels.name(total.item)
@@ -110,6 +110,7 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         pen.text(shown, 226, 14, colors.text, colors.shadow)
         if (shown != name && pen.hovers(Area(206, 9, 176, 18))) pen.tooltip = listOf(Component.literal(name))
         pen.textRight(count, 382, 14, colors.number, colors.shadow)
+        pen.skin.listPanel(pen.g, 202, 24, 184, 164)
         pen.clip(rightScroll.view) { rows().forEach { drawRow(pen, it) } }
         rightScroll.draw(pen)
         pen.button(BookScreen.CONTENTS_BUTTON, labels.tr("stashbook.action.contents"), enabled = hit != null)
@@ -122,14 +123,14 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         if (y + row.height <= view.y || y >= view.y + view.h) return
         val x = view.x
         val w = view.w - if (rightScroll.scrolls) 9 else 0
-        val colors = pen.skin.right
+        val colors = pen.skin.list
         val hit = row.hit
         if (hit == null) {
             pen.text(row.title, x + 2, y + 1, colors.heading, colors.shadow)
             pen.line(x + 2, y + 11, w - 4, colors.line)
             return
         }
-        if (hit == this.hit) pen.skin.selection(pen.g, x, y, w, ROW)
+        if (hit == this.hit) pen.skin.selection(pen.g, x, y, w, ROW, onList = true)
         val container = hit.container
         val name = labels.name(container)
         val count = labels.count(hit.count)

@@ -27,7 +27,15 @@
   "stashbook.action.contents": "Inhalt",
   "stashbook.action.mark": "Markieren",
   "stashbook.action.mark_world": "In der Welt markieren",
-  "stashbook.action.rename": "Umbenennen",
-  "stashbook.action.remove": "Entfernen",
-  "stashbook.later": "Kommt in einer späteren Version"
+  "stashbook.action.remove": "Aus dem Buch entfernen",
+  "stashbook.later": "Kommt in einer späteren Version",
+  "stashbook.settings.design": "Design",
+  "stashbook.settings.design.light": "Buch hell",
+  "stashbook.settings.design.light.hint": "Papier, dunkle Schrift",
+  "stashbook.settings.design.dark": "Buch dunkel",
+  "stashbook.settings.design.dark.hint": "Dunkle Seiten, helle Schrift",
+  "stashbook.settings.design.pack": "Resource Pack",
+  "stashbook.settings.design.pack.hint": "Texturen deines Packs",
+  "stashbook.settings.design.server_override": "Das Resource Pack des Servers verändert die Oberfläche. Hier siehst du deshalb das helle Buch.",
+  "stashbook.settings.more": "Weitere Einstellungen kommen in späteren Versionen."
 }
