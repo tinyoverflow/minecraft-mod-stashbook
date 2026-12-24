@@ -42,6 +42,10 @@ The key can be changed in Minecraft's own controls menu. All other settings are 
 
 Everything stays on your computer. Stashbook sends nothing to anyone. Your containers are saved in the `stashbook` folder of your game directory and can be deleted from within the book.
 
+## License
+
+Copyright © 2026 tinyoverflow. Stashbook is open source under the [GNU Lesser General Public License, version 3](https://github.com/tinyoverflow/minecraft-mod-stashbook/blob/main/COPYING.LESSER). You may use it, share it, change it and put it in modpacks. If you pass on a changed version, its source code must be available under the same license.
+
 <!-- modrinth:end -->
 
 ## Building

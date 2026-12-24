@@ -5,7 +5,7 @@
   "name": "Stashbook",
   "description": "Remembers what is in your storage containers and lets you search them from anywhere.",
   "authors": ["tinyoverflow"],
-  "license": "All-Rights-Reserved",
+  "license": "LGPL-3.0-only",
   "environment": "client",
   "entrypoints": {
     "client": [

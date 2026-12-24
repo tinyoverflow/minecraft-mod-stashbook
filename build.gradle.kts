@@ -57,6 +57,8 @@ tasks.processResources {
     filesMatching("fabric.mod.json") { expand("version" to version) }
 }
 
+tasks.jar { from("COPYING", "COPYING.LESSER") }
+
 tasks.test { useJUnitPlatform() }
 
 /** Abschnitt der aktuellen Version aus CHANGELOG.md. */
