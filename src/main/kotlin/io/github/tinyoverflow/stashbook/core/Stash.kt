@@ -121,11 +121,13 @@ class Stash(initial: StashState) {
         if (clean == null) names -= world else names[world] = clean
     }
 
-    /** Löscht alles aus der Welt außer Endertruhen. Die aktuelle Welt behält ihre Gruppe, der Spieler steht ja noch darin. */
+    /**
+     * Löscht alles aus der Welt außer Endertruhen. Die Welt selbst bleibt bekannt: Sonst gälte sie bei der Rückkehr
+     * als neu und könnte Nachbarwelten ablösen, und ihre Endertruhe gehörte nicht mehr dazu.
+     */
     fun deleteWorld(world: WorldKey) {
-        forget(world)
+        empty(world)
         names -= world
-        if (world == this.world) currentGroup?.let { groups[world] = it }
     }
 
     /** Löscht alles. Nur die aktuelle Welt bleibt bekannt. */
@@ -172,8 +174,15 @@ class Stash(initial: StashState) {
     }
 
     private fun forget(world: WorldKey) {
-        placesIn(world).keys.forEach(::removePlace)
+        empty(world)
         groups -= world
+    }
+
+    private fun empty(world: WorldKey) {
+        excluded.removeAll { it.world == world }
+        containers.values.toList().forEach { container ->
+            leave(container, container.places.filter { it.world == world })
+        }
     }
 
     private fun groupOf(world: WorldKey): String = groups.getOrPut(world) { UUID.randomUUID().toString() }

@@ -240,7 +240,32 @@ class StashTest {
         assertEquals(0, stash.countIn(a))
         assertEquals(setOf(3, 4), counts.toSet())
         assertTrue(all.first { it.kind == StorageKind.ENDER_CHEST }.places.isEmpty())
-        assertEquals(listOf(b), stash.state.worlds.map { it.key })
+        assertNull(stash.worldName(a))
+    }
+
+    @Test fun `Rueckkehr in eine geloeschte Welt loescht keine Nachbarwelt`() {
+        val first = world("x:insel_${"a".repeat(8)}-1111-4111-8111-111111111111")
+        val second = world("x:insel_${"b".repeat(8)}-2222-4222-8222-222222222222")
+        assertNotNull(worldTemplate(first.dimension))
+        assertEquals(worldTemplate(first.dimension), worldTemplate(second.dimension))
+        val both = listOf(first.dimension, second.dimension)
+        stash.arrive(first, Arrival.LOGIN, both)
+        stash.arrive(second, Arrival.LOGIN, both)
+        stash.track(capture(at(0, second), 7))
+        stash.arrive(a, Arrival.LOGIN, listOf("x:a"))
+        stash.deleteWorld(first)
+        assertEquals(emptyList(), stash.arrive(first, Arrival.LOGIN, listOf(first.dimension)))
+        assertEquals(1, stash.countIn(second))
+    }
+
+    @Test fun `Endertruhe wird nach dem Loeschen ihrer Welt wiedererkannt`() {
+        stash.track(ender(at(5), 3))
+        stash.arrive(b, Arrival.LOGIN, listOf("x:a", "x:b"))
+        stash.deleteWorld(a)
+        val again = Stash(stash.state)
+        again.arrive(a, Arrival.LOGIN, listOf("x:a", "x:b"))
+        assertTrue(again.update(ender(at(5), 4)))
+        assertEquals(1, again.state.containers.size)
     }
 
     @Test fun `aktuelle Welt bleibt beim Loeschen in ihrer Gruppe`() {
