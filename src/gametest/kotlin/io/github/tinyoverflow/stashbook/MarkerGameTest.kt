@@ -125,10 +125,10 @@ class MarkerGameTest : FabricClientGameTest {
         context.takeScreenshot("marker-open")
         game.server.runCommand("fill -1 $FLOOR 2 2 ${FLOOR + 1} 2 minecraft:stone")
         context.waitTicks(5)
-        context.takeScreenshot("marker-wall")
+        checkOutline(context.takeScreenshot("marker-wall"), visible = true)
         context.onClient { Settings.markThroughWalls = false }
         context.waitTicks(3)
-        context.takeScreenshot("marker-wall-off")
+        checkOutline(context.takeScreenshot("marker-wall-off"), visible = false)
         context.onClient { Settings.markThroughWalls = true }
         game.server.runCommand("fill -1 $FLOOR 2 2 ${FLOOR + 1} 2 minecraft:air")
         context.waitTicks(5)

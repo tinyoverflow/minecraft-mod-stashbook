@@ -15,6 +15,7 @@
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.ContainersGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.SettingsGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.MarkerGameTest" },
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.ShaderGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.OverviewGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.BookGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.DesignGameTest" },

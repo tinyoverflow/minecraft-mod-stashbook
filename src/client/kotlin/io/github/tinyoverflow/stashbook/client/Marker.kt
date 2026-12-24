@@ -18,6 +18,7 @@ object Marker {
     private const val COLOR = 0xffffc83d.toInt()
     private const val FILL = 0x30ffc83d
     private const val WIDTH = 4f
+    val STYLE: GizmoStyle = GizmoStyle.strokeAndFill(COLOR, WIDTH, FILL)
 
     // Auf der Blockfläche würde der Umriss flimmern.
     private const val MARGIN = 0.02
@@ -40,12 +41,11 @@ object Marker {
 
     val marked: String? get() = current?.first?.id
 
+    /** Nur der Umriss, den Wände verdecken dürfen. Den anderen zeichnet [MarkerOverlay]. */
     fun register() = ClientTickEvents.END_CLIENT_TICK.register {
+        if (Settings.markThroughWalls) return@register
         val world = WorldProbe.current ?: return@register
-        for (box in boxes(world)) {
-            val outline = Gizmos.cuboid(box, GizmoStyle.strokeAndFill(COLOR, WIDTH, FILL))
-            if (Settings.markThroughWalls) outline.setAlwaysOnTop()
-        }
+        for (box in boxes(world)) Gizmos.cuboid(box, STYLE)
     }
 
     /** Markiert den Behälter oder hebt seine Markierung auf. `true`, wenn er danach markiert ist. */
