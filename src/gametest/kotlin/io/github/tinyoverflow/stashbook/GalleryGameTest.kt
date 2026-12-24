@@ -4,17 +4,24 @@ import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.Marker
 import io.github.tinyoverflow.stashbook.client.Session
 import io.github.tinyoverflow.stashbook.client.Settings
+import io.github.tinyoverflow.stashbook.client.Sorting
 import io.github.tinyoverflow.stashbook.client.WorldProbe
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
+import io.github.tinyoverflow.stashbook.core.Capture
 import io.github.tinyoverflow.stashbook.core.Hit
+import io.github.tinyoverflow.stashbook.core.ItemKey
+import io.github.tinyoverflow.stashbook.core.Place
+import io.github.tinyoverflow.stashbook.core.SlotEntry
+import io.github.tinyoverflow.stashbook.core.StorageKind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import java.awt.image.BufferedImage
 import java.nio.file.Path
+import java.time.Instant
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
@@ -74,6 +81,8 @@ class GalleryGameTest : FabricClientGameTest {
             context.waitTicks(60)
             context.takeScreenshot("title-background")
 
+            sorting(context, game, target)
+
             partition(game)
             game.server.runCommand("tp @a 0.5 $FLOOR -2.5 -4 5")
             context.onClient {
@@ -85,6 +94,50 @@ class GalleryGameTest : FabricClientGameTest {
             if (shaders != null) context.onClient { Shaders.use(null) }
             context.onClient { it.gui.hud.toggle() }
         }
+    }
+
+    /** Beide Ansichten beim Einsortieren, mit Hotbar und Hinweistext. Ein Block ist in der Hand besser zu erkennen als ein flaches Item. */
+    private fun sorting(context: ClientGameTestContext, game: TestSingleplayerContext, target: Path) {
+        val before = tracked.map { it.id }.toSet()
+        context.onClient {
+            stored(3, 0, 4, 1700, large = true)
+            stored(-4, 0, 4, 400, large = true)
+            stored(5, 1, 5, 1000)
+            stored(1, 1, 5, 240)
+            stored(-1, 1, 5, 350)
+            stored(-5, 1, 5, 850)
+            it.gui.hud.toggle()
+        }
+        game.server.runCommand("item replace entity @p hotbar.0 with minecraft:quartz_block 64")
+        game.server.runCommand("item replace entity @p hotbar.1 with minecraft:redstone 32")
+        game.server.runCommand("tp @a 0.5 $FLOOR -2.5 0 8")
+        context.onClient { it.player!!.inventory.selectedSlot = 1 }
+        context.waitTicks(140)
+        context.input.pressKey(Sorting.key)
+        for (all in listOf(false, true)) {
+            context.onClient { Settings.sortAll = all; it.player!!.inventory.selectedSlot = 1 }
+            context.waitTicks(5)
+            context.onClient { it.player!!.inventory.selectedSlot = 0 }
+            context.waitTicks(15)
+            val name = if (all) "sorting-all" else "sorting-best"
+            jpeg(context.takeScreenshot("gallery-$name"), target.resolve("$name.jpg"))
+        }
+        context.input.pressKey(Sorting.key)
+        context.waitTicks(3)
+        context.onClient {
+            Settings.sortAll = false
+            for (container in tracked.filter { it.id !in before }) Session.stash!!.untrack(container.id)
+            it.gui.hud.toggle()
+        }
+    }
+
+    private fun stored(x: Int, y: Int, z: Int, count: Int, large: Boolean = false) {
+        val world = WorldProbe.current!!
+        val slots = (0 until (count + 63) / 64).map { SlotEntry(it, ItemKey("minecraft:quartz_block"), minOf(64, count - it * 64)) }
+        Session.stash!!.track(Capture(
+            Place(world, BlockPoint(x, FLOOR + y, z)), if (large) BlockPoint(x + 1, FLOOR + y, z) else null,
+            if (large) StorageKind.LARGE_CHEST else StorageKind.BARREL, "Quartz", if (large) 54 else 27, slots, Instant.now(),
+        ))
     }
 
     /** Mit Shadern überschreitet ein PNG der Welt die 5 MiB, die Modrinth erlaubt. */

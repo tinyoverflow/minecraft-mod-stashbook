@@ -17,10 +17,23 @@ It runs entirely on your client. The server needs nothing installed, so it works
 
 Prefer not to click bookmarks? Turn on **automatic tracking** in the settings and every container you open is remembered.
 
+## Putting things away
+
+Press **N** and hold an item. Stashbook highlights where it belongs, and the highlight follows as you switch items. Press **N** again to turn it off. It also works for an item you point at in your inventory.
+
+There are two views, which you can switch in the settings:
+
+| Best container | All containers |
+| --- | --- |
+| ![One chest highlighted in green while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-best.jpg) | ![Seven containers highlighted from blue to red while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-all.jpg) |
+| The nearest container that already stores a good amount of the item, in **green**. | Every container that holds the item, from **blue** (little) to **red** (most). |
+
+Full containers are skipped in both views. Containers count up to 64 blocks away, and you can change that distance in the settings.
+
 ## Features
 
 - **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too.
-- **Sorting help:** press **N** and hold an item. The nearest container that already stores it and still has room is highlighted, and changes as you switch items. Pressing **N** over an item in your inventory works too. If you prefer, show all matching containers at once, coloured from blue (little) to red (most).
+- **Sorting help:** shows you which container the item in your hand belongs to.
 - **Browse by category:** your items sorted into the groups of the creative inventory.
 - **All your containers:** see every container with its name, contents and distance.
 - **Statistics:** what you have the most and the least of, how many slots are used, and more.

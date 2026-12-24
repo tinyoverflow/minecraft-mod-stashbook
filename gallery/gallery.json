@@ -1,6 +1,8 @@
 [
   { "file": "search.png", "featured": true, "title": "Search everything you own", "description": "Type a name and see how much you have, and which chests, barrels and shulker boxes it is in." },
   { "file": "highlight.jpg", "title": "Find the chest", "description": "Highlighted containers stay visible through walls, also with shaders." },
+  { "file": "sorting-best.jpg", "title": "Put things away", "description": "Hold an item and press N to see which container it belongs to." },
+  { "file": "sorting-all.jpg", "title": "See every match", "description": "Or show all containers with the item, from blue for little to red for the most." },
   { "file": "containers.png", "title": "Look inside from anywhere", "description": "Every container in your book, with its contents as you last saw them." },
   { "file": "categories.png", "title": "Browse by category", "description": "The same groups as in the creative inventory, sorted by amount." },
   { "file": "statistics.png", "title": "Know your storage", "description": "What you have the most of, what is running low and where you were last." },
