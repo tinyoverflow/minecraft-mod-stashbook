@@ -1,4 +1,4 @@
-# Stashbook
+<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/title.png" alt="Stashbook" width="100%">
 
 **Which chest did I put that in?** Stashbook remembers what is inside your storage containers and lets you search all of them from anywhere, in a book that looks like it belongs in Minecraft.
 
@@ -67,7 +67,11 @@ You need JDK 25.
    git push origin v0.1.0
    ```
 
-GitHub Actions builds the jar, uploads it to Modrinth and updates the description there with this README, up to the "Building" section.
+GitHub Actions builds the jar, uploads it to Modrinth and updates the description there with this README, up to the "Building" section. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
+
+`./gradlew modrinth modrinthSyncBody modrinthSyncGallery -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
+
+The gallery images come from `GalleryGameTest`, the title image from `tools/GenerateTitle.java`, the icon from `tools/GenerateTextures.java`.
 
 This needs two entries in the GitHub repository under *Settings → Secrets and variables → Actions*:
 
