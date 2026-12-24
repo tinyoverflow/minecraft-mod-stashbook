@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("net.fabricmc.fabric-loom") version "1.20.2"
     kotlin("jvm") version "2.5.0"
+    id("com.modrinth.minotaur") version "2.10.0"
 }
 
 loom {
@@ -57,3 +58,30 @@ tasks.processResources {
 }
 
 tasks.test { useJUnitPlatform() }
+
+/** Abschnitt der aktuellen Version aus CHANGELOG.md. */
+fun changelog(): String {
+    val section = file("CHANGELOG.md").readText().substringAfter("\n## $version\n", "").substringBefore("\n## ").trim()
+    check(section.isNotEmpty()) { "CHANGELOG.md hat keinen Abschnitt für $version" }
+    return section
+}
+
+modrinth {
+    token = providers.environmentVariable("MODRINTH_TOKEN")
+    projectId = providers.environmentVariable("MODRINTH_PROJECT_ID")
+    versionNumber = project.version.toString()
+    versionName = "Stashbook ${project.version}"
+    versionType = "release"
+    changelog = provider { changelog() }
+    uploadFile.set(tasks.jar)
+    gameVersions.add(prop("minecraft_version"))
+    loaders.add("fabric")
+    // Was nach der Marke steht, betrifft nur Entwickler.
+    syncBodyFrom = provider { file("README.md").readText().substringBefore("<!-- modrinth:end -->").trim() }
+    // Probelauf ohne Hochladen: ./gradlew modrinth -PmodrinthDebug
+    debugMode = providers.gradleProperty("modrinthDebug").isPresent
+    dependencies {
+        required.project("fabric-api")
+        required.project("fabric-language-kotlin")
+    }
+}
