@@ -35,6 +35,7 @@ public class GenerateTextures {
     public static void main(String[] args) throws IOException {
         bookmarks();
         save(GUI.resolve("sprites/player.png"), player());
+        save(Path.of("src/main/resources/assets/stashbook/icon.png"), enlarge(icon(), 16));
         for (var entry : THEMES.entrySet()) {
             String name = entry.getKey();
             Theme t = entry.getValue();
@@ -75,6 +76,60 @@ public class GenerateTextures {
             if (color != null) image.setRGB(x, y, 0xff000000 | color);
         }
         return image;
+    }
+
+    /** Mod-Logo: ein Buch, dessen Einband eine Truhe mit Schloss ist. */
+    static BufferedImage icon() {
+        Theme t = THEMES.get("light");
+        return draw(32, 32, g -> {
+            // Lesezeichen hinter dem Buch
+            rect(g, t.outline, 20, 25, 6, 7);
+            rect(g, t.tabActive, 21, 25, 4, 6);
+            g.setComposite(AlphaComposite.Clear);
+            g.fillRect(22, 31, 2, 1);
+            rect(g, t.outline, 22, 30, 2, 1);
+            // Umriss, Buchblock rechts und unten
+            rect(g, t.outline, 3, 1, 25, 27);
+            rect(g, t.outline, 2, 2, 28, 26);
+            rect(g, t.page, 5, 24, 24, 3);
+            rect(g, t.page, 26, 3, 3, 24);
+            rect(g, t.pageMiddle, 6, 25, 21, 1);
+            rect(g, t.pageMiddle, 27, 4, 1, 22);
+            rect(g, t.outline, 3, 24, 23, 1);
+            rect(g, t.outline, 26, 2, 1, 23);
+            // Einband mit Rücken
+            rect(g, t.leather, 3, 2, 23, 22);
+            rect(g, t.leatherLight, 3, 2, 23, 1);
+            rect(g, t.leatherDark, 3, 23, 23, 1);
+            rect(g, t.leatherDark, 3, 2, 3, 25);
+            rect(g, t.leather, 4, 3, 1, 23);
+            // Deckelfuge und Bretter der Truhe
+            rect(g, t.leatherLight, 7, 4, 18, 6);
+            rect(g, t.leather, 7, 7, 18, 1);
+            rect(g, t.outline, 6, 11, 20, 1);
+            rect(g, t.leatherLight, 6, 12, 20, 1);
+            rect(g, t.leatherDark, 7, 17, 18, 1);
+            // Messingecken
+            for (int[] c : new int[][] {{22, 2}, {22, 20}}) {
+                rect(g, t.brass, c[0], c[1], 4, 4);
+                rect(g, t.brassLight, c[0], c[1], 4, 1);
+                rect(g, t.brassDark, c[0], c[1] + 3, 4, 1);
+            }
+            // Schloss
+            rect(g, t.outline, 12, 7, 8, 10);
+            rect(g, t.brass, 13, 8, 6, 8);
+            rect(g, t.brassLight, 13, 8, 6, 1);
+            rect(g, t.brassLight, 13, 8, 1, 7);
+            rect(g, t.brassDark, 13, 15, 6, 1);
+            rect(g, t.brassDark, 18, 9, 1, 7);
+            rect(g, t.outline, 15, 10, 2, 2);
+            rect(g, t.outline, 15, 12, 2, 2);
+        });
+    }
+
+    static BufferedImage enlarge(BufferedImage image, int factor) {
+        return draw(image.getWidth() * factor, image.getHeight() * factor,
+            g -> g.drawImage(image, 0, 0, image.getWidth() * factor, image.getHeight() * factor, null));
     }
 
     static BufferedImage book(Theme t) {
