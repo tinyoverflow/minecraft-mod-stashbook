@@ -1,10 +1,17 @@
 package io.github.tinyoverflow.stashbook.client
 
+import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.arguments.StringArgumentType
+import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.core.BlockPoint
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.slf4j.Logger
@@ -16,9 +23,32 @@ object StashbookClient : ClientModInitializer {
 
     fun id(path: String): Identifier = Identifier.fromNamespaceAndPath(MOD_ID, path)
 
+    /** Steht unter Optionen > Steuerung > Tastenbelegung und wird nur dort umgestellt. */
+    lateinit var openKey: KeyMapping
+        private set
+
     override fun onInitializeClient() {
+        registerOpenKey()
         registerDiagnosis()
         LOGGER.info("Stashbook geladen")
+    }
+
+    private fun registerOpenKey() {
+        openKey = KeyMappingHelper.registerKeyMapping(
+            KeyMapping("key.stashbook.open", InputConstants.KEY_B, KeyMapping.Category.INVENTORY),
+        )
+        ClientTickEvents.END_CLIENT_TICK.register { client ->
+            var pressed = false
+            while (openKey.consumeClick()) pressed = true
+            if (pressed && client.gui.screen() == null) openBook(client)
+        }
+    }
+
+    private fun openBook(client: Minecraft) {
+        val player = client.player ?: return
+        val world = WorldProbe.current ?: return
+        val position = player.blockPosition().let { BlockPoint(it.x, it.y, it.z) }
+        client.gui.setScreen(BookScreen(DemoStock.containers(world, position), world, position))
     }
 
     private fun registerDiagnosis() {

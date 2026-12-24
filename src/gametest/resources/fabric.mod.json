@@ -6,7 +6,8 @@
   "environment": "client",
   "entrypoints": {
     "fabric-client-gametest": [
-      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.WorldProbeGameTest" }
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.WorldProbeGameTest" },
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.BookGameTest" }
     ]
   },
   "depends": { "stashbook": "*" }

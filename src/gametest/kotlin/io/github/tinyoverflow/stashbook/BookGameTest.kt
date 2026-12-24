@@ -1,0 +1,193 @@
+package io.github.tinyoverflow.stashbook
+
+import com.mojang.blaze3d.platform.InputConstants
+import io.github.tinyoverflow.stashbook.client.DemoStock
+import io.github.tinyoverflow.stashbook.client.StashbookClient
+import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.core.BlockPoint
+import io.github.tinyoverflow.stashbook.core.WorldKey
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.KeyMapping
+
+/** Bedient das Buch mit Maus und Tastatur und legt Screenshots zum Vergleich mit den Mockups ab. */
+class BookGameTest : FabricClientGameTest {
+    override fun runTest(context: ClientGameTestContext) {
+        context.useGerman()
+        context.worldBuilder().create().use {
+            context.window(1680, 944, 4)
+            opensWithRebindableKey(context)
+            grid(context)
+            search(context)
+            nothingFound(context)
+            longNamesAndScrolling(context)
+            contents(context)
+            typingAndClosing(context)
+            smallWindow(context)
+            context.window(1680, 944, 4)
+        }
+    }
+
+    private fun opensWithRebindableKey(context: ClientGameTestContext) {
+        val key = StashbookClient.openKey
+        context.onClient { check(key in it.options.keyMappings) { "Taste fehlt in den Steuerungsoptionen" } }
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitForScreen(BookScreen::class.java)
+        context.closeScreen()
+
+        context.bind(key, InputConstants.KEY_K)
+        context.input.pressKey(InputConstants.KEY_B)
+        context.waitTicks(3)
+        context.onClient { check(it.gui.screen() == null) { "Alte Taste öffnet das Buch noch" } }
+        context.input.pressKey(InputConstants.KEY_K)
+        context.waitForScreen(BookScreen::class.java)
+        context.closeScreen()
+        context.bind(key, InputConstants.KEY_B)
+    }
+
+    private fun grid(context: ClientGameTestContext) {
+        context.openBook()
+        context.takeScreenshot("book-grid")
+    }
+
+    private fun search(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.book { book ->
+            check(book.results.size == 5) { "5 Treffer erwartet: ${book.results}" }
+            check(book.results.map { it.count } == listOf(1472L, 640L, 192L, 96L, 41L)) { "Mengen: ${book.results}" }
+            check(book.selected?.id == "minecraft:quartz") { "Auswahl: ${book.selected}" }
+        }
+        context.takeScreenshot("book-search-quarz")
+    }
+
+    private fun nothingFound(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.typeChars("xyz")
+        context.waitTick()
+        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.book { book ->
+            check(book.results.isEmpty() && book.selected == null && book.groups.isEmpty()) { "Treffer für xyz" }
+            check(book.opened == null) { "Inhalt ohne Auswahl geöffnet" }
+        }
+        context.takeScreenshot("book-empty")
+    }
+
+    private fun longNamesAndScrolling(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.typeChars("kupfer")
+        context.waitTick()
+        context.book { check(it.results.size >= 19) { "Nur ${it.results.size} Kupfer-Items" } }
+        context.point(290.0, 74.0)
+        context.takeScreenshot("book-long-names")
+
+        context.point(100.0, 100.0)
+        context.input.scroll(-2.0)
+        context.waitTick()
+        val left = context.computeOnClient<Int, RuntimeException> { client ->
+            val book = client.gui.screen() as BookScreen
+            check(book.leftScroll.offset > 0 && book.rightScroll.offset == 0) { "links: ${book.leftScroll.offset}/${book.rightScroll.offset}" }
+            book.leftScroll.offset
+        }
+        context.point(290.0, 100.0)
+        context.input.scroll(-1.0)
+        context.waitTick()
+        context.book { check(it.leftScroll.offset == left && it.rightScroll.offset > 0) { "rechts: ${it.leftScroll.offset}/${it.rightScroll.offset}" } }
+        context.takeScreenshot("book-scrolled")
+    }
+
+    private fun contents(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.book { check(it.opened?.name == "Quarzlager") { "Geöffnet: ${it.opened?.name}" } }
+        context.input.setCursorPos(1.0, 1.0)
+        context.takeScreenshot("book-contents")
+        context.click(BookScreen.BACK_BUTTON.centerX, BookScreen.BACK_BUTTON.centerY)
+        context.book { check(it.opened == null) { "Zurück wirkt nicht" } }
+    }
+
+    private fun typingAndClosing(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.pressKey(InputConstants.KEY_E)
+        context.input.typeChars("e")
+        context.waitTick()
+        context.book { check(it.query == "e") { "Suchtext: ${it.query}" } }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitTicks(2)
+        context.onClient { check(it.gui.screen() == null) { "Esc schließt das Buch nicht" } }
+    }
+
+    private fun smallWindow(context: ClientGameTestContext) {
+        context.window(640, 480, 2)
+        context.openBook()
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.takeScreenshot("book-small")
+        context.click(100.0, 48.0 + 22 + 11)
+        context.book { check(it.selected == it.results[1].item) { "Klick trifft ${it.selected}" } }
+    }
+}
+
+internal fun ClientGameTestContext.onClient(action: (net.minecraft.client.Minecraft) -> Unit) =
+    runOnClient<RuntimeException> { action(it) }
+
+internal fun ClientGameTestContext.book(action: (BookScreen) -> Unit) = onClient { action(it.gui.screen() as BookScreen) }
+
+internal fun ClientGameTestContext.closeScreen() {
+    setScreen { null }
+    waitTick()
+}
+
+internal fun ClientGameTestContext.openBook() {
+    setScreen {
+        val world = WorldKey("test", "minecraft:overworld", 1)
+        val player = BlockPoint(100, 64, -300)
+        BookScreen(DemoStock.containers(world, player), world, player)
+    }
+    waitTick()
+    // Maus aus dem Bild, sonst verdecken Tooltips die Screenshots.
+    input.setCursorPos(1.0, 1.0)
+}
+
+/** Zeigt auf einen Punkt in Buchkoordinaten. */
+internal fun ClientGameTestContext.point(x: Double, y: Double) {
+    val (px, py) = computeOnClient<Pair<Double, Double>, RuntimeException> { client ->
+        val (gx, gy) = (client.gui.screen() as BookScreen).toScreen(x, y)
+        gx * client.window.guiScale to gy * client.window.guiScale
+    }
+    input.setCursorPos(px, py)
+    waitTick()
+}
+
+internal fun ClientGameTestContext.click(x: Double, y: Double) {
+    point(x, y)
+    input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+    waitTick()
+}
+
+internal fun ClientGameTestContext.window(width: Int, height: Int, guiScale: Int) {
+    input.resizeWindow(width, height)
+    onClient {
+        it.options.guiScale().set(guiScale)
+        it.resizeGui()
+    }
+    waitTick()
+}
+
+internal fun ClientGameTestContext.useGerman() {
+    val reload = computeOnClient<java.util.concurrent.CompletableFuture<Void>, RuntimeException> {
+        it.options.languageCode = "de_de"
+        it.languageManager.setSelected("de_de")
+        it.reloadResourcePacks()
+    }
+    waitFor({ reload.isDone }, 1200)
+    waitFor({ it.gui.overlay() == null }, 1200)
+}
+
+internal fun ClientGameTestContext.bind(key: KeyMapping, code: Int) = onClient {
+    key.setKey(InputConstants.Type.KEYBOARD.getOrCreate(code))
+    KeyMapping.resetMapping()
+}
