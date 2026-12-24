@@ -2,6 +2,8 @@
 
 **Which chest did I put that in?** Stashbook remembers what is inside your storage containers and lets you search all of them from anywhere, in a book that looks like it belongs in Minecraft.
 
+![Searching for quartz shows the matching items and the containers they are in](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/search.png)
+
 It runs entirely on your client. The server needs nothing installed, so it works in singleplayer, on vanilla servers and on large networks alike.
 
 ## How it works
@@ -10,6 +12,8 @@ It runs entirely on your client. The server needs nothing installed, so it works
 2. Press **B** to open the book.
 3. Type what you are looking for. The left page lists the matching items, the right page the containers they are in, nearest first.
 4. Double-click a container to highlight it in the world, even through walls. The highlight disappears once you open it.
+
+![A highlighted chest, visible through a wall](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/highlight.jpg)
 
 Prefer not to click bookmarks? Turn on **automatic tracking** in the settings and every container you open is remembered.
 
@@ -24,6 +28,12 @@ Prefer not to click bookmarks? Turn on **automatic tracking** in the settings an
 - **Cleans up after itself:** containers you break, or that turn out to be gone, are removed from the book.
 - **Three looks:** light book, dark book, or the textures of your resource pack.
 - **Languages:** English and German.
+
+| Categories | Containers |
+| --- | --- |
+| ![Items grouped by category](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/categories.png) | ![List of containers with the contents of a chest](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/containers.png) |
+| **Statistics** | **Dark design** |
+| ![Statistics about the stored items](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/statistics.png) | ![The book in its dark design](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/dark.png) |
 
 ## Good to know
 
@@ -56,30 +66,3 @@ You need JDK 25.
 ./gradlew build                 # jar in build/libs
 ./gradlew runClientGameTest     # tests in a real client, needs a display
 ```
-
-## Releasing
-
-The version comes from the Git tag, there is no other place to set it. To release, tag a commit and push the tag:
-
-```sh
-./gradlew changelog -q          # optional: shows what will be in the changelog
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-GitHub Actions then builds the jar, creates the GitHub release and uploads the same jar and changelog to Modrinth. The changelog lists all commits since the previous tag that start with `feat:`, `fix:` or `perf:` ([Conventional Commits](https://www.conventionalcommits.org)). For squashed pull requests, that is their title.
-
-Versions starting with `0.` or ending in `-RC` are published as beta, on GitHub as pre-release. All others are full releases.
-
-The description on Modrinth is this README up to the "Building" section. Its first paragraph is also the summary there, and the links come from `contact` in `fabric.mod.json`. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
-
-`./gradlew modrinth modrinthSyncBody modrinthSyncPage -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
-
-The gallery images come from `GalleryGameTest`, the title image from `tools/GenerateTitle.java`, the icon from `tools/GenerateTextures.java`.
-
-This needs two entries in the GitHub repository under *Settings → Secrets and variables → Actions*:
-
-| Kind | Name | Value |
-| --- | --- | --- |
-| Variable | `MODRINTH_PROJECT_ID` | ID of the Modrinth project |
-| Secret | `MODRINTH_TOKEN` | Modrinth token with the scopes *Create versions* and *Write projects* |
