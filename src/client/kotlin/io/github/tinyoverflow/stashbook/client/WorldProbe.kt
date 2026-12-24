@@ -19,6 +19,10 @@ import java.time.Instant
 object WorldProbe {
     private var last: WorldTrace? = null
 
+    /** ID des zuletzt angewählten Realms. Gilt nur, solange die Verbindung wirklich ein Realm ist. */
+    @JvmStatic
+    var realm: Long = 0
+
     val current: WorldKey? get() = last?.key
     val file: Path get() = FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("worlds.tsv")
 
@@ -37,6 +41,7 @@ object WorldProbe {
         )
         last = trace
         append(trace)
+        Session.arrive(trace.key, arrival, trace.levels)
     }
 
     /** Schreibt die aktuelle Welt noch einmal mit [note]. `false`, wenn das nicht möglich war. */
@@ -52,7 +57,13 @@ object WorldProbe {
     private fun serverId(client: Minecraft): String {
         val local = client.singleplayerServer
         if (local != null) return "singleplayer:" + local.getWorldPath(LevelResource.ROOT).normalize().fileName
-        return client.currentServer?.ip?.trim()?.lowercase() ?: "unknown"
+        val server = client.currentServer ?: return "unknown"
+        return when {
+            server.isRealm -> "realm:$realm"
+            // Im LAN wechselt der Port bei jedem Öffnen der Welt.
+            server.isLan -> "lan:${server.name}"
+            else -> server.ip.trim().lowercase()
+        }
     }
 
     private fun append(trace: WorldTrace): Boolean = try {

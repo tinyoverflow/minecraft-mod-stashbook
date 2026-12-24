@@ -1,8 +1,10 @@
 package io.github.tinyoverflow.stashbook.mixin;
 
+import io.github.tinyoverflow.stashbook.client.ContainerWatch;
 import io.github.tinyoverflow.stashbook.client.WorldProbe;
 import io.github.tinyoverflow.stashbook.core.Arrival;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Liest mit, welche Welt der Server ankündigt. Am TAIL läuft der Code bereits auf dem Render-Thread. */
+/** Liest mit, welche Welt der Server ankündigt und wann der Inhalt eines Behälters eintrifft. Am TAIL läuft der Code bereits auf dem Render-Thread. */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
     @Inject(method = "handleLogin", at = @At("TAIL"))
@@ -21,5 +23,10 @@ abstract class ClientPacketListenerMixin {
     @Inject(method = "handleRespawn", at = @At("TAIL"))
     private void stashbook$onRespawn(ClientboundRespawnPacket packet, CallbackInfo info) {
         WorldProbe.record(Arrival.RESPAWN, packet.commonPlayerSpawnInfo(), null);
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("TAIL"))
+    private void stashbook$onContent(ClientboundContainerSetContentPacket packet, CallbackInfo info) {
+        ContainerWatch.contentArrived(packet.containerId());
     }
 }

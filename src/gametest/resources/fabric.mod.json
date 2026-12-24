@@ -8,6 +8,7 @@
     "fabric-client-gametest": [
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.WorldProbeGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.StoreGameTest" },
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.CaptureGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.BookGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.DesignGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.PackGameTest" }

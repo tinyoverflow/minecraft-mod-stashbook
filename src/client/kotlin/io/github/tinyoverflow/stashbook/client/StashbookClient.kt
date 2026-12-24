@@ -10,6 +10,7 @@ import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -36,6 +37,8 @@ object StashbookClient : ClientModInitializer {
     override fun onInitializeClient() {
         registerOpenKey()
         registerDiagnosis()
+        ContainerWatch.register()
+        ClientLifecycleEvents.CLIENT_STOPPING.register { Session.flush() }
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), ResourceManagerReloadListener(Skins::reload))
         LOGGER.info("Stashbook geladen")
@@ -60,7 +63,10 @@ object StashbookClient : ClientModInitializer {
     }
 
     private fun registerDiagnosis() {
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> WorldProbe.clear() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            WorldProbe.clear()
+            Session.leave()
+        }
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             val note = ClientCommands.argument("note", StringArgumentType.greedyString()).executes { context ->
                 val text = StringArgumentType.getString(context, "note")
