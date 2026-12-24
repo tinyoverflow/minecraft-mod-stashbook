@@ -35,6 +35,9 @@ class Stash(initial: StashState) {
     private val excludedEnder = LinkedHashSet(initial.excludedEnder)
     private var currentGroup: String? = null
 
+    /** Welten seit dem letzten LOGIN. Nur dabei schickt der Server seine Weltenliste, sie ist also älter als diese Besuche. */
+    private val visited = HashSet<WorldKey>()
+
     init {
         initial.worlds.forEach { groups[it.key] = it.group }
         initial.containers.forEach(::put)
@@ -97,6 +100,8 @@ class Stash(initial: StashState) {
      * Löscht abgelaufene Vorgänger der Welt und gibt sie zurück.
      */
     fun arrive(world: WorldKey, arrival: Arrival, levels: List<String>): List<WorldKey> {
+        if (arrival == Arrival.LOGIN) visited.clear()
+        visited += world
         val isNew = world !in groups
         val previous = currentGroup.takeIf { arrival == Arrival.RESPAWN }
         if (previous != null) {
@@ -116,8 +121,9 @@ class Stash(initial: StashState) {
 
     private fun predecessors(world: WorldKey, levels: List<String>): List<WorldKey> {
         val template = worldTemplate(world.dimension) ?: return emptyList()
-        if (levels.isEmpty()) return emptyList()
-        return groups.keys.filter { it.dimension != world.dimension && it.dimension !in levels && worldTemplate(it.dimension) == template }
+        // Fehlt schon die betretene Welt, ist die Liste unvollständig und beweist nichts.
+        if (world.dimension !in levels) return emptyList()
+        return groups.keys.filter { it !in visited && it.dimension !in levels && worldTemplate(it.dimension) == template }
     }
 
     private fun forget(world: WorldKey) {

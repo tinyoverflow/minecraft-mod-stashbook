@@ -180,6 +180,25 @@ class StashTest {
         assertTrue(stash.arrive(newIsle, Arrival.LOGIN, emptyList()).isEmpty())
     }
 
+    @Test fun `Weltenliste ohne die betretene Welt beweist nichts`() {
+        visitOldIsle()
+        assertTrue(stash.arrive(newIsle, Arrival.LOGIN, listOf("x:a")).isEmpty())
+        assertEquals(2, all.size)
+    }
+
+    @Test fun `seit dem LOGIN besuchte Welt laeuft nicht ab`() {
+        val levels = listOf("x:a", newIsle.dimension)
+        stash.arrive(a, Arrival.LOGIN, levels)
+        stash.arrive(oldIsle, Arrival.RESPAWN, levels)
+        stash.track(capture(at(0, oldIsle), 1))
+        assertTrue(stash.arrive(newIsle, Arrival.RESPAWN, levels).isEmpty())
+        assertEquals(1, all.size)
+        // Nach dem nächsten LOGIN ist die Liste neuer als der Besuch.
+        stash.arrive(a, Arrival.LOGIN, levels)
+        val next = world("x:insel_0c4d8e2f6a19", 9)
+        assertEquals(listOf(oldIsle), stash.arrive(next, Arrival.RESPAWN, levels + next.dimension))
+    }
+
     @Test fun `bekannte Nachbarinsel loescht nichts`() {
         stash.arrive(newIsle, Arrival.LOGIN, listOf(oldIsle.dimension, newIsle.dimension))
         visitOldIsle(listOf(oldIsle.dimension, newIsle.dimension))
