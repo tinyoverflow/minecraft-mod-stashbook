@@ -11,6 +11,8 @@ import io.github.tinyoverflow.stashbook.core.cleanName
 import io.github.tinyoverflow.stashbook.mixin.ContainerFrameAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
+import net.fabricmc.fabric.api.event.player.UseEntityCallback
+import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -92,7 +94,20 @@ object ContainerWatch {
             if (level.isClientSide) click = click(hit.blockPos, level.getBlockState(hit.blockPos))
             InteractionResult.PASS
         }
+        // Was danach aufgeht, gehört zu dieser neueren Handlung und nicht mehr zum Block.
+        UseEntityCallback.EVENT.register { _, level, _, _, _ ->
+            if (level.isClientSide) forgetClick()
+            InteractionResult.PASS
+        }
+        UseItemCallback.EVENT.register { _, level, _ ->
+            if (level.isClientSide) forgetClick()
+            InteractionResult.PASS
+        }
         ScreenEvents.AFTER_INIT.register { client, screen, _, _ -> if (screen is AbstractContainerScreen<*>) opened(client, screen) }
+    }
+
+    fun forgetClick() {
+        click = null
     }
 
     private fun click(pos: BlockPos, state: BlockState): Click? {

@@ -3,6 +3,8 @@ package io.github.tinyoverflow.stashbook
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.ItemTraits
 import io.github.tinyoverflow.stashbook.client.Session
+import io.github.tinyoverflow.stashbook.client.WorldProbe
+import io.github.tinyoverflow.stashbook.core.Arrival
 import io.github.tinyoverflow.stashbook.core.Capture
 import io.github.tinyoverflow.stashbook.core.ItemCount
 import io.github.tinyoverflow.stashbook.core.ItemKey
@@ -11,6 +13,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
+import net.fabricmc.fabric.api.event.player.UseEntityCallback
+import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.core.component.DataComponents
@@ -26,6 +30,7 @@ import net.minecraft.world.item.component.BundleContents
 import net.minecraft.world.item.component.ItemContainerContents
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.Level
+import net.minecraft.world.phys.EntityHitResult
 
 /** Öffnet echte Behälter und prüft, was die Mod erkennt. */
 class CaptureGameTest : FabricClientGameTest {
@@ -119,6 +124,19 @@ class CaptureGameTest : FabricClientGameTest {
             showMenu(client, rows = 3)
             check(ContainerWatch.active == null) { "Alter Klick wirkt noch" }
             client.gui.setScreen(null)
+            val player = client.player!!
+            val later = mapOf<String, () -> Unit>(
+                "Klick auf ein Wesen" to { UseEntityCallback.EVENT.invoker().interact(player, client.level!!, InteractionHand.MAIN_HAND, player, EntityHitResult(player)) },
+                "Benutzen eines Items" to { UseItemCallback.EVENT.invoker().interact(player, client.level!!, InteractionHand.MAIN_HAND) },
+                "Weltwechsel" to { WorldProbe.current!!.let { Session.arrive(it, Arrival.RESPAWN, emptyList()) } },
+            )
+            for ((name, action) in later) {
+                clickOnly(client)
+                action()
+                showMenu(client, rows = 3)
+                check(ContainerWatch.active == null) { "$name: Alter Klick wirkt noch" }
+                client.gui.setScreen(null)
+            }
         }
         context.waitTicks(2)
     }
