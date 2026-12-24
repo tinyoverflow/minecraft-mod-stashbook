@@ -31,10 +31,22 @@ class AbsenceTest {
         assertEquals(emptyList(), absence.check(missing(0) + there(1), 6000).remove)
     }
 
-    @Test fun `ferne Orte bleiben`() {
-        absence.check(missing(0) + there(1), 0)
-        assertEquals(emptyList(), absence.check(missing(0) + there(1), 9000, nearby = setOf(places[1])).remove)
-        assertEquals(listOf(places[0]), absence.check(missing(0) + there(1), 9100).remove)
+    @Test fun `die Frist laeuft nur solange der Ort zu sehen ist`() {
+        val unseen = setOf(places[1])
+        absence.check(missing(0) + there(1), 0, unseen)
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 9000, unseen).remove)
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 9100).remove)
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 12100).remove)
+        // Wegsehen hält die Frist an, ohne sie zurückzusetzen.
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 30000, unseen).remove)
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 30100).remove)
+        assertEquals(emptyList(), absence.check(missing(0) + there(1), 32000).remove)
+        assertEquals(listOf(places[0]), absence.check(missing(0) + there(1), 32100).remove)
+    }
+
+    @Test fun `ungesehene fehlende Orte loesen keinen Hinweis aus`() {
+        absence.check(missing(0, 1, 2), 0, emptySet())
+        assertFalse(absence.check(missing(0, 1, 2), 60000, emptySet()).wrongWorld)
     }
 
     @Test fun `alle drei fehlen heisst falsche Welt bis zum Weltwechsel`() {

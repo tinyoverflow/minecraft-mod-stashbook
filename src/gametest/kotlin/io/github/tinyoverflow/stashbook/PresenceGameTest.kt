@@ -37,7 +37,25 @@ class PresenceGameTest : FabricClientGameTest {
             context.place(game, 2, 0, "minecraft:air")
             waitUntilGone(context)
             context.onClient { check(tracked.single().kind == StorageKind.ENDER_CHEST) { "Bestand: $tracked" } }
+            unseen(context, game)
         }
+    }
+
+    /** Manche Server verbergen Truhen, die der Spieler nicht sehen kann. Dann zählt ihr Fehlen nicht. */
+    private fun unseen(context: ClientGameTestContext, game: TestSingleplayerContext) {
+        context.place(game, 0, -4, "minecraft:chest")
+        track(context, 0, -4)
+        context.onClient { it.player!!.yRot = 0f }
+        context.place(game, 0, -4, "minecraft:air")
+        waitUntilGone(context)
+        context.onClient { check(tracked.size == 2) { "Hinter dem Rücken entfernt" } }
+        context.place(game, 0, -3, "minecraft:stone")
+        context.onClient { it.player!!.yRot = 180f }
+        waitUntilGone(context)
+        context.onClient { check(tracked.size == 2) { "Hinter einer Wand entfernt" } }
+        context.place(game, 0, -3, "minecraft:air")
+        waitUntilGone(context)
+        context.onClient { check(tracked.size == 1) { "Trotz freier Sicht noch da: $tracked" } }
     }
 
     private fun track(context: ClientGameTestContext, x: Int, z: Int) {

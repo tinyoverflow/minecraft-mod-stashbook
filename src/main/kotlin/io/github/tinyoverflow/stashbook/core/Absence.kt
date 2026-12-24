@@ -4,37 +4,45 @@ data class Verdict(val remove: List<Place>, val wrongWorld: Boolean)
 
 /** Entscheidet, wann ein Behälter wirklich weg ist und nicht nur kurz oder in einer verwechselten Welt fehlt. */
 class Absence(private val holdMillis: Long = 5000) {
-    private val missingSince = HashMap<Place, Long>()
+    /** Wie lange der Spieler schon sieht, dass der Behälter fehlt. */
+    private val missingFor = HashMap<Place, Long>()
+    private var lastVisible = emptySet<Place>()
+    private var lastCheck = 0L
     private var anySeen = false
     private var suspended = false
 
     /**
-     * [present] nennt alle Orte in geladenen Chunks und ob dort der Behälter steht. Entfernt wird nur in [nearby].
+     * [present] nennt alle Orte in geladenen Chunks und ob dort der Behälter steht.
+     * Die Frist läuft nur, solange der Ort in [visible] ist. Wegsehen hält sie an.
      * [containers] zählt die Behälter an den Orten, eine große Truhe hat zwei.
      */
     fun check(
         present: Map<Place, Boolean>,
         now: Long,
-        nearby: Set<Place> = present.keys,
+        visible: Set<Place> = present.keys,
         containers: (Set<Place>) -> Int = { it.size },
     ): Verdict {
         if (suspended) return NOTHING
         val missing = present.filterValues { !it }.keys
         if (missing.size < present.size) anySeen = true
-        missingSince.keys.retainAll(missing)
-        missing.forEach { missingSince.putIfAbsent(it, now) }
+        missingFor.keys.retainAll(missing)
+        val seen = missing.filterTo(HashSet()) { it in visible }
+        for (place in seen) if (place in lastVisible) missingFor.merge(place, now - lastCheck, Long::plus)
+        lastVisible = seen
+        lastCheck = now
 
-        val due = missing.filter { now - missingSince.getValue(it) >= holdMillis }
+        val due = seen.filter { (missingFor[it] ?: 0) >= holdMillis }
         if (due.isNotEmpty() && !anySeen && containers(missing) >= WRONG_WORLD_CONTAINERS) {
             suspended = true
             return Verdict(emptyList(), wrongWorld = true)
         }
-        return Verdict(due.filter { it in nearby }, wrongWorld = false)
+        return Verdict(due, wrongWorld = false)
     }
 
     /** Der Spieler hat eine Welt betreten. */
     fun reset() {
-        missingSince.clear()
+        missingFor.clear()
+        lastVisible = emptySet()
         anySeen = false
         suspended = false
     }
