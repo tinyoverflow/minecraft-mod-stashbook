@@ -1,5 +1,6 @@
 package io.github.tinyoverflow.stashbook.client.skin
 
+import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.StashbookClient
 import net.minecraft.server.packs.repository.PackSource
 import net.minecraft.server.packs.resources.ResourceManager
@@ -12,7 +13,7 @@ object Skins {
     private val dark = PaperSkin("dark")
     private var pack: PackSkin? = null
 
-    var design = Design.LIGHT
+    var design: Design by Settings::design
 
     /** Ein Server-Pack verändert die GUI. Dann ersetzt das helle Buch das Pack-Design. */
     var serverOverride = false

@@ -1,10 +1,11 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.wrapText
 
-/** Einstellungen. Die Wahl gilt vorerst bis zum Beenden des Spiels. */
+/** Einstellungen. Jede Änderung wird sofort gespeichert. */
 class SettingsPage(private val labels: Labels) {
     fun draw(pen: Pen) {
         val colors = pen.skin.page
@@ -21,7 +22,10 @@ class SettingsPage(private val labels: Labels) {
         if (Skins.design == Design.PACK && Skins.serverOverride) {
             paragraph(pen, "stashbook.settings.design.server_override", 16, 134, colors.heading)
         }
-        paragraph(pen, "stashbook.settings.more", 208, 34, colors.muted)
+        val state = labels.tr(if (Settings.autoTrack) "options.on" else "options.off")
+        pen.button(AUTO_BUTTON, labels.tr("stashbook.settings.auto", state))
+        paragraph(pen, "stashbook.settings.auto.hint", 208, 55, colors.muted)
+        paragraph(pen, "stashbook.settings.more", 208, 180, colors.muted)
     }
 
     private fun paragraph(pen: Pen, key: String, x: Int, y: Int, color: Int) =
@@ -30,11 +34,15 @@ class SettingsPage(private val labels: Labels) {
         }
 
     fun click(x: Double, y: Double): Boolean {
-        Skins.design = Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false
+        if (AUTO_BUTTON.contains(x, y)) Settings.autoTrack = !Settings.autoTrack
+        else Settings.design = Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false
+        Settings.save()
         return true
     }
 
     companion object {
+        val AUTO_BUTTON = Area(206, 32, 176, 17)
+
         fun area(design: Design) = Area(14, 46 + design.ordinal * 28, 176, 26)
     }
 }

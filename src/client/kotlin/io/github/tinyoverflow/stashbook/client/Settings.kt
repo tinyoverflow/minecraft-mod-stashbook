@@ -1,0 +1,53 @@
+package io.github.tinyoverflow.stashbook.client
+
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import io.github.tinyoverflow.stashbook.client.skin.Design
+import net.fabricmc.loader.api.FabricLoader
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+
+/** Einstellungen aus `config/stashbook.json`. */
+object Settings {
+    val file: Path = FabricLoader.getInstance().configDir.resolve("stashbook.json")
+
+    var autoTrack = false
+    var design = Design.LIGHT
+
+    fun load() {
+        autoTrack = false
+        design = Design.LIGHT
+        if (!Files.exists(file)) return
+        try {
+            val json = JsonParser.parseString(Files.readString(file)).asJsonObject
+            json.get("autoTrack")?.let { autoTrack = it.asBoolean }
+            json.get("design")?.let { name -> Design.entries.firstOrNull { it.name == name.asString }?.let { design = it } }
+        } catch (e: Exception) {
+            StashbookClient.LOGGER.error("Einstellungen sind nicht lesbar, es gelten die Standardwerte: {}", file, e)
+            autoTrack = false
+            design = Design.LIGHT
+            keepBroken()
+        }
+    }
+
+    private fun keepBroken() = try {
+        Files.move(file, file.resolveSibling("${file.fileName}.broken"), REPLACE_EXISTING)
+    } catch (e: IOException) {
+        StashbookClient.LOGGER.error("Einstellungsdatei konnte nicht umbenannt werden: {}", file, e)
+    }
+
+    fun save() {
+        val json = JsonObject()
+        json.addProperty("autoTrack", autoTrack)
+        json.addProperty("design", design.name)
+        try {
+            Files.createDirectories(file.parent)
+            Files.writeString(file, GsonBuilder().setPrettyPrinting().create().toJson(json))
+        } catch (e: IOException) {
+            StashbookClient.LOGGER.error("Einstellungen konnten nicht gespeichert werden: {}", file, e)
+        }
+    }
+}

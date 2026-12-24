@@ -6,7 +6,9 @@ import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.SlotEntry
 import io.github.tinyoverflow.stashbook.core.Stash
 import io.github.tinyoverflow.stashbook.core.StorageKind
+import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.cleanName
+import io.github.tinyoverflow.stashbook.mixin.ContainerFrameAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.minecraft.client.Minecraft
@@ -47,6 +49,11 @@ class OpenContainer internal constructor(
 ) {
     val containerId: Int = screen.menu.containerId
     internal var contentSeen = false
+
+    private val places = listOfNotNull(place, otherHalf?.let { Place(place.world, it) })
+    val entry: StoredContainer? get() = places.firstNotNullOfOrNull { stash.find(it, kind) }
+    val tracked: Boolean get() = entry != null
+    val excluded: Boolean get() = places.any { stash.isExcluded(it, kind) }
 
     /** Aktueller Inhalt oder `null`, solange der Server ihn noch nicht geschickt hat. */
     fun snapshot(): Capture? {
@@ -97,7 +104,7 @@ object ContainerWatch {
 
     private fun opened(client: Minecraft, screen: AbstractContainerScreen<*>) {
         // Beim Ändern der Fenstergröße meldet sich dieselbe Ansicht noch einmal.
-        if (active?.screen === screen) return
+        active?.takeIf { it.screen === screen }?.let { return attach(it) }
         active = null
         val clicked = click?.takeIf { System.currentTimeMillis() - it.at <= CLICK_VALID_MILLIS }
         click = null
@@ -108,8 +115,23 @@ object ContainerWatch {
 
         val slots = screen.menu.slots.filter { it.container !== player.inventory }
         if (slots.size != if (clicked.kind == StorageKind.LARGE_CHEST) 54 else 27) return
-        active = OpenContainer(screen, stash, clicked.place, clicked.otherHalf, clicked.kind, slots, level.registryAccess())
-        ScreenEvents.remove(screen).register(::closed)
+        val open = OpenContainer(screen, stash, clicked.place, clicked.otherHalf, clicked.kind, slots, level.registryAccess())
+        active = open
+        attach(open)
+    }
+
+    /** Fabric verwirft bei jeder Größenänderung alle Anmeldungen und Buttons einer Ansicht. */
+    private fun attach(open: OpenContainer) {
+        ScreenEvents.remove(open.screen).register(::closed)
+        val frame = open.screen as ContainerFrameAccessor
+        BookmarkButton.attach(open, frame.leftPos, frame.topPos, frame.imageWidth)
+    }
+
+    /** Klick auf das Lesezeichen. */
+    fun toggle(open: OpenContainer) {
+        val entry = open.entry
+        if (entry != null) open.stash.untrack(entry.id) else open.stash.track(open.snapshot() ?: return)
+        Session.changed(open.stash)
     }
 
     private fun closed(screen: Screen) {
@@ -127,9 +149,11 @@ object ContainerWatch {
     }
 
     private fun refresh(open: OpenContainer) {
-        if (open.stash.find(open.place, open.kind) == null && open.otherHalf == null) return
+        val tracked = open.tracked
+        if (!tracked && (!Settings.autoTrack || open.excluded)) return
         val capture = open.snapshot() ?: return
-        if (open.stash.update(capture)) Session.changed(open.stash)
+        if (tracked) open.stash.update(capture) else open.stash.track(capture)
+        Session.changed(open.stash)
     }
 }
 

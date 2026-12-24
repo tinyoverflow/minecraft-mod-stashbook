@@ -33,6 +33,7 @@ public class GenerateTextures {
             0x211b18, 0x120e0c, 0x4a3e36, 0x4c3a28, 0x96402a));
 
     public static void main(String[] args) throws IOException {
+        bookmarks();
         for (var entry : THEMES.entrySet()) {
             String name = entry.getKey();
             Theme t = entry.getValue();
@@ -52,6 +53,15 @@ public class GenerateTextures {
             stretch(dir, "scroll_track", track(t), 1);
             stretch(dir, "scroll_thumb", thumb(t), 1);
         }
+    }
+
+    static void bookmarks() throws IOException {
+        Path dir = GUI.resolve("sprites/bookmark");
+        int grey = 0x8b8b8b, red = 0xb5472f;
+        save(dir.resolve("off.png"), bookmark(0x2b2b2b, grey));
+        save(dir.resolve("off_hovered.png"), bookmark(0x2b2b2b, mix(grey, 0xffffff, .25)));
+        save(dir.resolve("on.png"), bookmark(0x2a160c, red));
+        save(dir.resolve("on_hovered.png"), bookmark(0x2a160c, mix(red, 0xffffff, .2)));
     }
 
     static BufferedImage book(Theme t) {
@@ -98,6 +108,15 @@ public class GenerateTextures {
             rect(g, t.outline, 0, 0, 27, 28);
             rect(g, color, 1, 1, 26, 26);
             shine(g, 1, 1, 26);
+        });
+    }
+
+    /** Hängt rechts am Behälter, dessen Rand die linke Kante bildet. */
+    static BufferedImage bookmark(int outline, int color) {
+        return draw(25, 28, g -> {
+            rect(g, outline, 0, 0, 25, 28);
+            rect(g, color, 0, 1, 24, 26);
+            shine(g, 0, 1, 24);
         });
     }
 

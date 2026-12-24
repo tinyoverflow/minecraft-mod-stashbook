@@ -35,6 +35,7 @@ object StashbookClient : ClientModInitializer {
         private set
 
     override fun onInitializeClient() {
+        Settings.load()
         registerOpenKey()
         registerDiagnosis()
         ContainerWatch.register()
