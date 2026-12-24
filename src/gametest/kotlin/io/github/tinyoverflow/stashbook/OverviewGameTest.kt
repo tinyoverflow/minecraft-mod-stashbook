@@ -10,6 +10,7 @@ import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
 import net.minecraft.world.item.CreativeModeTabs
@@ -18,6 +19,7 @@ import net.minecraft.world.item.CreativeModeTabs
 class OverviewGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
+        context.worldBuilder().adjustSettings { it.setAllowCommands(true) }.create().use { game -> creativeSearchAfterModeChange(context, game) }
         context.worldBuilder().create().use { game ->
             context.window(1680, 944, 4)
             game.server.runCommand("gamemode creative @a")
@@ -97,6 +99,19 @@ class OverviewGameTest : FabricClientGameTest {
         val recent = StatisticsPage.recentArea(1)
         context.click(recent.centerX, recent.centerY)
         context.book { check(it.opened?.id == it.statistics.recent[1].container.id) { "Geöffnet: ${it.opened}" } }
+    }
+
+    /** Buch im Überlebensmodus, danach zum ersten Mal das Kreativmenü mit Operator-Items. */
+    private fun creativeSearchAfterModeChange(context: ClientGameTestContext, game: TestSingleplayerContext) {
+        context.onClient { it.options.operatorItemsTab().set(true) }
+        game.server.runCommand("gamemode survival @a")
+        context.waitFor { !it.player!!.isCreative }
+        open(context, Tab.CATEGORIES)
+        context.closeScreen()
+        game.server.runCommand("gamemode creative @a")
+        context.waitFor { it.player!!.isCreative && it.player!!.canUseGameMasterBlocks() }
+        creativeSearchStillWorks(context)
+        context.onClient { it.options.operatorItemsTab().set(false) }
     }
 
     /** Das Buch baut die Gruppen des Kreativmenüs auf. Dessen eigene Suche muss danach noch alles finden. */

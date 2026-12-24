@@ -26,10 +26,13 @@ object ItemCategories {
         val connection = client.connection ?: return
         val registries = player.level().registryAccess()
         if (builtFor === registries) return
-        // Das Kreativmenü füllt seine Suche nur, wenn es die Gruppen selbst neu aufbaut. Mit umgekehrter
-        // Berechtigung gelten sie ihm beim nächsten Öffnen als veraltet.
         val permitted = player.canUseGameMasterBlocks() && client.options.operatorItemsTab().get()
-        CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), !permitted, registries)
+        if (CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), permitted, registries)) {
+            // Das Kreativmenü füllt seine Suche nur, wenn es die Gruppen selbst aufbaut. Das ist ihm hier genommen.
+            val items = CreativeModeTabs.searchTab().displayItems.toList()
+            connection.searchTrees().updateCreativeTooltips(registries, items)
+            connection.searchTrees().updateCreativeTags(items)
+        }
         tabs = buildMap {
             for (tab in CreativeModeTabs.allTabs()) {
                 if (tab.type == CreativeModeTab.Type.CATEGORY) tab.displayItems.forEach { putIfAbsent(it.item, tab) }
