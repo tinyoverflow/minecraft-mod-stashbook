@@ -87,3 +87,5 @@ modrinth {
         required.project("fabric-language-kotlin")
     }
 }
+
+apply(from = "gradle/modrinth-gallery.gradle")

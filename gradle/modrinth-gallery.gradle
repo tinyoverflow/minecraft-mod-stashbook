@@ -1,0 +1,77 @@
+import groovy.json.JsonSlurper
+
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpRequest.BodyPublishers
+import java.net.http.HttpResponse.BodyHandlers
+
+/**
+ * Gleicht Icon und Galerie der Modrinth-Seite mit dem Ordner gallery ab. Das Modrinth-Plugin kann das nicht.
+ * Der Ordner ist maßgeblich: Bilder, die nur auf der Seite liegen, werden dort gelöscht.
+ * Probelauf ohne Änderungen: ./gradlew modrinthSyncGallery -PmodrinthDebug
+ */
+tasks.register("modrinthSyncGallery") {
+    group = "publishing"
+    description = "Updates icon and gallery of the Modrinth project from the gallery folder."
+    notCompatibleWithConfigurationCache("Nutzt das Skript zur Laufzeit.")
+
+    doLast {
+        def dryRun = project.hasProperty("modrinthDebug")
+        def api = project.findProperty("modrinthApi") ?: "https://api.modrinth.com/v2"
+        def token = System.getenv("MODRINTH_TOKEN")
+        def id = System.getenv("MODRINTH_PROJECT_ID")
+        if (!dryRun && (!token || !id)) throw new GradleException("MODRINTH_TOKEN and MODRINTH_PROJECT_ID must be set")
+
+        def wanted = new JsonSlurper().parse(file("gallery/gallery.json")).withIndex().collect { entry, index ->
+            def image = file("gallery/${entry.file}")
+            if (!image.isFile()) throw new GradleException("Missing gallery image: ${entry.file}")
+            if (image.length() > 5 * 1024 * 1024) throw new GradleException("Larger than 5 MiB: ${entry.file}")
+            [file: entry.file, ext: entry.file.tokenize(".").last(), bytes: image.bytes,
+             meta: [title: entry.title, description: entry.description, featured: entry.featured ?: false, ordering: index]]
+        }
+
+        def http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+        def send = { HttpRequest.Builder request ->
+            def response = http.send(request.header("User-Agent", "stashbook-build").build(), BodyHandlers.ofByteArray())
+            if (response.statusCode() >= 300) {
+                throw new GradleException("Modrinth: ${response.request().method()} ${response.uri().path} -> ${response.statusCode()} ${new String(response.body(), "UTF-8")}")
+            }
+            response.body()
+        }
+        def query = { Map values -> values.collect { k, v -> "$k=" + URLEncoder.encode(v.toString(), "UTF-8") }.join("&") }
+        def change = { String what, String method, String path, Map values, byte[] body = null ->
+            logger.lifecycle((dryRun ? "[dry run] " : "") + what)
+            if (dryRun) return
+            def request = HttpRequest.newBuilder(URI.create("$api/project/$id/$path?${query(values)}")).header("Authorization", token)
+            if (body != null) request.header("Content-Type", values.ext == "jpg" ? "image/jpeg" : "image/png")
+            send(request.method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(body)))
+        }
+
+        def online = []
+        if (id && token) {
+            def answer = send(HttpRequest.newBuilder(URI.create("$api/project/$id")).header("Authorization", token))
+            online = (new JsonSlurper().parse(answer, "UTF-8").gallery ?: []).collect {
+                // Ohne Token, die Bilder liegen auf einem anderen Server.
+                it + [bytes: send(HttpRequest.newBuilder(URI.create(it.raw_url ?: it.url)))]
+            }
+        }
+
+        change("Icon", "PATCH", "icon", [ext: "png"], file("src/main/resources/assets/stashbook/icon.png").bytes)
+        def kept = []
+        wanted.each { image ->
+            def match = online.find { !kept.contains(it.url) && Arrays.equals(it.bytes, image.bytes) }
+            if (match == null) {
+                change("Upload ${image.file}", "POST", "gallery", [ext: image.ext] + image.meta, image.bytes)
+            } else {
+                kept << match.url
+                if (image.meta.any { key, value -> match[key] != value }) {
+                    change("Update ${image.file}", "PATCH", "gallery", [url: match.url] + image.meta)
+                }
+            }
+        }
+        // Erst nach dem Hochladen aufräumen, damit die Galerie bei einem Fehler nicht leer dasteht.
+        online.findAll { !kept.contains(it.url) }.each {
+            change("Delete ${it.title ?: it.url}", "DELETE", "gallery", [url: it.url])
+        }
+    }
+}

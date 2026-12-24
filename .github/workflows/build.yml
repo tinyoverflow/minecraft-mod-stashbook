@@ -45,7 +45,7 @@ jobs:
       # Uploads the jar built above, then the README as project description.
       - name: Publish to Modrinth
         if: github.ref_type == 'tag'
-        run: ./gradlew modrinth modrinthSyncBody --no-configuration-cache
+        run: ./gradlew modrinth modrinthSyncBody modrinthSyncGallery --no-configuration-cache
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
