@@ -32,7 +32,7 @@ class PaperSkin(variant: String) : BookSkin {
     override fun listPanel(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int) = Unit
 
     override fun tab(g: GuiGraphicsExtractor, x: Int, y: Int, active: Boolean) =
-        draw(g, if (active) "tab_active" else "tab", x - 1, y - 1, 18, 24)
+        draw(g, if (active) "tab_active" else "tab", x - 1, y - 1, 27, 28)
 
     override fun slot(g: GuiGraphicsExtractor, x: Int, y: Int, highlighted: Boolean) =
         draw(g, if (highlighted) "slot_highlighted" else "slot", x, y, 18, 18)

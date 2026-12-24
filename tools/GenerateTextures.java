@@ -94,10 +94,10 @@ public class GenerateTextures {
     }
 
     static BufferedImage tab(Theme t, int color) {
-        return draw(18, 24, g -> {
-            rect(g, t.outline, 0, 0, 18, 24);
-            rect(g, color, 1, 1, 17, 22);
-            shine(g, 1, 1, 17);
+        return draw(27, 28, g -> {
+            rect(g, t.outline, 0, 0, 27, 28);
+            rect(g, color, 1, 1, 26, 26);
+            shine(g, 1, 1, 26);
         });
     }
 

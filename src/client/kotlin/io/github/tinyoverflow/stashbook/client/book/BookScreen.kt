@@ -117,9 +117,10 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         for (tab in Tab.entries) {
             val area = tabArea(tab.ordinal)
             val active = tab == this.tab
-            val x = area.x + if (active) 0 else 3
+            val x = area.x + if (active) 0 else TAB_INSET
+            val icon = tabIcon(tab.ordinal, active)
             pen.skin.tab(pen.g, x, area.y, active)
-            pen.g.fakeItem(tab.icon, x + 1, area.y + 3)
+            pen.g.fakeItem(tab.icon, icon.x, icon.y)
             if (pen.hovers(area)) {
                 pen.tooltip = listOfNotNull(
                     Component.translatable(tab.title),
@@ -215,7 +216,8 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
     companion object {
         const val WIDTH = 396
         const val HEIGHT = 220
-        private const val TABS_WIDTH = 17
+        private const val TABS_WIDTH = 26
+        private const val TAB_INSET = 3
         private const val TOTAL_WIDTH = WIDTH + TABS_WIDTH
         private const val PAGE_FOLD = 198
         private const val SCROLL_STEP = 22
@@ -225,7 +227,14 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
         val MARK_BUTTON = Area(296, 190, 86, 17)
         val BACK_BUTTON = Area(206, 10, 16, 17)
 
-        fun tabArea(index: Int) = Area(-16, 16 + index * 27, 17, 22)
+        fun tabArea(index: Int) = Area(-25, 16 + index * 30, 25, 26)
+
+        /** Mittig im sichtbaren Teil des Reiters. Inaktive Reiter stecken tiefer im Buch. */
+        fun tabIcon(index: Int, active: Boolean): Area {
+            val tab = tabArea(index)
+            val hidden = if (active) 0 else TAB_INSET
+            return Area(tab.x + hidden + (tab.w - hidden - 16) / 2, tab.y + 5, 16, 16)
+        }
         fun designArea(design: Design) = SettingsPage.area(design)
     }
 }

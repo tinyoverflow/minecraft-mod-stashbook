@@ -25,6 +25,7 @@ class DesignGameTest : FabricClientGameTest {
         context.useGerman()
         context.worldBuilder().create().use {
             context.window(1680, 944, 4)
+            tabsLeaveRoom()
             chooseInSettings(context)
             screenshots(context)
             survivesReload(context)
@@ -34,6 +35,16 @@ class DesignGameTest : FabricClientGameTest {
             commandsStayLocal(context)
         }
         Skins.design = Design.LIGHT
+    }
+
+    /** Icons sollen weder den Einband noch den Rand ihres Reiters berühren. */
+    private fun tabsLeaveRoom() {
+        for (index in 0..2) for (active in listOf(true, false)) {
+            val tab = BookScreen.tabArea(index)
+            val icon = BookScreen.tabIcon(index, active)
+            check(icon.x + icon.w <= -3) { "Icon $index ragt an das Buch: $icon" }
+            check(icon.y - tab.y >= 3 && tab.y + tab.h - icon.y - icon.h >= 3) { "Icon $index berührt den Rand: $icon in $tab" }
+        }
     }
 
     private fun chooseInSettings(context: ClientGameTestContext) {

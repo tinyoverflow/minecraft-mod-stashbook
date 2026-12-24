@@ -34,8 +34,8 @@ class PackSkin(manager: ResourceManager) : BookSkin {
 
     override fun tab(g: GuiGraphicsExtractor, x: Int, y: Int, active: Boolean) {
         // Breiter als der sichtbare Teil: Der rechte Rand verschwindet unter dem Buch.
-        draw(g, PANEL, x - 3, y - 1, 32, 24)
-        if (!active) g.fill(x - 1, y + 1, x + 24, y + 21, 0x40000000)
+        draw(g, PANEL, x - 3, y - 1, 36, 28)
+        if (!active) g.fill(x - 1, y + 1, x + 25, y + 25, 0x40000000)
     }
 
     override fun slot(g: GuiGraphicsExtractor, x: Int, y: Int, highlighted: Boolean) {
