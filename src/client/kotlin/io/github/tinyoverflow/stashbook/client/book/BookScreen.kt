@@ -78,6 +78,9 @@ class BookScreen(
     private var tab = Tab.SEARCH
     private lateinit var input: EditBox
 
+    /** Textfeld, in dem die Maustaste gedrückt wurde. Ziehen wählt darin Text aus, auch neben dem Feld. */
+    private var marking: EditBox? = null
+
     /** Behälterzeile des letzten Klicks. */
     private var lastRow: Hit? = null
 
@@ -258,7 +261,7 @@ class BookScreen(
             return true
         }
         if (tab == Tab.SETTINGS) return clickSettings(x, y, event, doubleClick)
-        if (tab.searches && input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
+        if (tab.searches && input.isMouseOver(x, y)) return clickField(input, x, y, event, doubleClick)
         if (scrolls.any { it.grab(x, y) }) return true
         // Zweimal schnell geklickt zählt nur auf derselben Zeile als Doppelklick.
         val before = lastRow.takeIf { doubleClick }
@@ -306,14 +309,19 @@ class BookScreen(
         if (scrolls.any { it.grab(x, y) }) return true
         val field = settings.worlds.field
         if (field.visible && WorldsPage.NAME_FIELD.contains(x, y)) {
-            setFocused(field)
-            return field.mouseClicked(MouseButtonEvent(x, y.coerceIn(field.y.toDouble(), field.bottom - 1.0), event.buttonInfo()), doubleClick)
+            return clickField(field, x, y.coerceIn(field.y.toDouble(), field.bottom - 1.0), event, doubleClick)
         }
         clearFocus()
         val hit = settings.click(x, y)
         showFields()
         if (hit) clickSound()
         return hit
+    }
+
+    private fun clickField(field: EditBox, x: Double, y: Double, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        setFocused(field)
+        marking = field
+        return field.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
     }
 
     /** Alles, was auf der offenen Seite gerade scrollt. */
@@ -388,10 +396,12 @@ class BookScreen(
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
         val y = bookY(event.y())
+        marking?.let { return it.mouseDragged(MouseButtonEvent(bookX(event.x()), y, event.buttonInfo()), dx / scale, dy / scale) }
         return scrolls.any { it.drag(y) }
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        marking = null
         scrolls.forEach { it.release() }
         return super.mouseReleased(event)
     }

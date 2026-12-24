@@ -2,6 +2,8 @@ package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
+import io.github.tinyoverflow.stashbook.client.ItemData
+import io.github.tinyoverflow.stashbook.client.ItemTraits
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
@@ -18,7 +20,8 @@ import io.github.tinyoverflow.stashbook.core.WorldKey
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.registries.Registries
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.time.Instant
 
@@ -135,24 +138,38 @@ class StoredBookGameTest : FabricClientGameTest {
         context.closeScreen()
     }
 
+    /** 5000 volle Truhen mit 3000 verschiedenen verzauberten Büchern, samt gespeicherter Item-Daten. */
     private fun manyContainers(context: ClientGameTestContext) = context.onClient { client ->
         val world = WorldKey("viel", "minecraft:overworld", 1)
-        val ids = BuiltInRegistries.ITEM.keySet().map { it.toString() }.filter { it != "minecraft:air" }
+        val registries = client.level!!.registryAccess()
+        val enchantments = registries.lookupOrThrow(Registries.ENCHANTMENT).listElements().toList()
+        val pairs = enchantments.flatMap { first -> enchantments.filter { it != first }.map { first to it } }
+        val entries = List(3000) { n ->
+            val (first, second) = pairs[n % pairs.size]
+            val stack = ItemStack(Items.ENCHANTED_BOOK)
+            stack.enchant(first, 1 + 2 * (n / pairs.size))
+            stack.enchant(second, 2 + 2 * (n / pairs.size))
+            SlotEntry(0, ItemTraits.key(stack), 64, data = ItemData.encode(stack, registries))
+        }
+        check(entries.distinctBy { it.item }.size == entries.size && entries.all { it.data != null }) { "Nur ${entries.distinctBy { it.item }.size} Varianten" }
         val stock = List(5000) { n ->
             StoredContainer(
                 "c$n", "viel", "g", listOf(Place(world, BlockPoint(n, 64, n % 100))), StorageKind.CHEST, null, 27,
-                List(27) { SlotEntry(it, ItemKey(ids[(n * 27 + it) % ids.size]), 64) }, Instant.now(),
+                List(27) { entries[(n * 27 + it) % entries.size].copy(slot = it) }, Instant.now(),
             )
+        }
+        fun millis(action: () -> Unit): Long {
+            val start = System.nanoTime()
+            action()
+            return (System.nanoTime() - start) / 1_000_000
         }
         val book = BookScreen(Stash(StashState(world.server, stock)), world, BlockPoint(0, 64, 0))
         client.gui.setScreen(book)
-        book.search("e")
-        val times = listOf("s", "st", "ste", "stei", "stein").map { text ->
-            val start = System.nanoTime()
-            book.search(text)
-            (System.nanoTime() - start) / 1_000_000
-        }
+        val first = millis { book.search("e") }
+        val times = listOf("s", "st", "ste", "stei", "stein").map { millis { book.search(it) } }
         client.gui.setScreen(null)
+        println("Stashbook-Tempo: erste Suche $first ms, weitere $times ms")
         check(times.max() < 50) { "Suche dauert $times ms" }
+        check(first < 500) { "Erste Suche dauert $first ms" }
     }
 }

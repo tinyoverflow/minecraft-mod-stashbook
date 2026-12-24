@@ -41,7 +41,7 @@
   "stashbook.bookmark.add": "Im Stashbook merken",
   "stashbook.bookmark.remove": "Aus dem Stashbook entfernen",
   "stashbook.wrong_world": "Hier fehlen alle gemerkten Behälter. Vielleicht ist das eine andere Welt. Es wurde nichts entfernt.",
-  "stashbook.action.remove.confirm": "Wirklich entfernen?",
+  "stashbook.action.remove.confirm": "Eintrag wirklich entfernen?",
   "stashbook.empty.title": "Noch nichts gemerkt",
   "stashbook.empty.hint": "Öffne eine Truhe und klicke rechts daneben auf das Lesezeichen.",
   "stashbook.settings.design.light": "Buch hell",
@@ -88,5 +88,6 @@
   "stashbook.statistics.containers": "Behälter",
   "stashbook.statistics.worlds": "Welten",
   "stashbook.statistics.slots": "Belegte Plätze",
-  "stashbook.statistics.recent": "Zuletzt geöffnet"
+  "stashbook.statistics.recent": "Zuletzt geöffnet",
+  "stashbook.action.remove.hint": "Nur der Eintrag im Buch verschwindet. Behälter und Inhalt bleiben in der Welt."
 }

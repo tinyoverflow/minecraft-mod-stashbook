@@ -169,6 +169,11 @@ internal fun ClientGameTestContext.designShots(prefix: String) {
     click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
     input.setCursorPos(1.0, 1.0)
     takeScreenshot("$prefix-contents")
+    for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS, Tab.SETTINGS)) {
+        click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+        input.setCursorPos(1.0, 1.0)
+        takeScreenshot("$prefix-${tab.name.lowercase()}")
+    }
 }
 
 internal fun ClientGameTestContext.reloadPacks() {

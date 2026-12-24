@@ -5,6 +5,7 @@ import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.fitText
+import io.github.tinyoverflow.stashbook.core.wrapText
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -41,6 +42,9 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
         pen.text(labels.filled(container), 208, 159, colors.muted, colors.shadow)
         val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
         pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL)
+        if (pen.hovers(REMOVE_BUTTON)) {
+            pen.tooltip = wrapText(labels.tr("stashbook.action.remove.hint"), 180, pen.measure, maxLines = 4).map(Component::literal)
+        }
         val mark = if (container.id == Marker.marked) "stashbook.action.unmark_world" else "stashbook.action.mark_world"
         pen.button(MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, enabled = hit.place != null)
     }

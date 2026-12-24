@@ -21,6 +21,7 @@ class BookGameTest : FabricClientGameTest {
             nothingFound(context)
             longNamesAndScrolling(context)
             contents(context)
+            selectingText(context)
             typingAndClosing(context)
             smallWindow(context)
             context.window(1680, 944, 4)
@@ -106,6 +107,21 @@ class BookGameTest : FabricClientGameTest {
         context.takeScreenshot("book-contents")
         context.click(BookScreen.BACK_BUTTON.centerX, BookScreen.BACK_BUTTON.centerY)
         context.book { check(it.opened == null) { "Zurück wirkt nicht" } }
+    }
+
+    /** Ziehen mit der Maus wählt Text aus, auch wenn sie das Feld dabei verlässt. */
+    private fun selectingText(context: ClientGameTestContext) {
+        context.openBook()
+        context.input.typeChars("kupfer")
+        context.point(180.0, 35.0)
+        context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTick()
+        context.point(20.0, 60.0)
+        context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.point(180.0, 60.0)
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.book { check(it.query == "quarz") { "Suchtext nach dem Auswählen: ${it.query}" } }
     }
 
     private fun typingAndClosing(context: ClientGameTestContext) {

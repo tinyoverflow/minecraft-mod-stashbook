@@ -41,7 +41,7 @@
   "stashbook.bookmark.add": "Remember in Stashbook",
   "stashbook.bookmark.remove": "Remove from Stashbook",
   "stashbook.wrong_world": "All remembered containers are missing here. This may be a different world. Nothing was removed.",
-  "stashbook.action.remove.confirm": "Really remove?",
+  "stashbook.action.remove.confirm": "Really remove this entry?",
   "stashbook.empty.title": "Nothing remembered yet",
   "stashbook.empty.hint": "Open a chest and click the bookmark to its right.",
   "stashbook.settings.design.light": "Light book",
@@ -88,5 +88,6 @@
   "stashbook.statistics.containers": "Containers",
   "stashbook.statistics.worlds": "Worlds",
   "stashbook.statistics.slots": "Used slots",
-  "stashbook.statistics.recent": "Recently opened"
+  "stashbook.statistics.recent": "Recently opened",
+  "stashbook.action.remove.hint": "Only the entry in the book goes away. The container and its contents stay in the world."
 }
