@@ -7,6 +7,7 @@ import io.github.tinyoverflow.stashbook.client.Session
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.WorldProbe
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.StorageKind
@@ -50,7 +51,7 @@ class MarkerGameTest : FabricClientGameTest {
     private fun id(kind: StorageKind) = tracked.single { it.kind == kind }.id
 
     /** Das echte Buch. Reihenfolge der Behälter nach Entfernung: Fass, Endertruhe, große Truhe. */
-    private fun open(context: ClientGameTestContext, tab: Int) {
+    private fun open(context: ClientGameTestContext, tab: Tab) {
         context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!, BlockPoint(-1, FLOOR, 0), Session) }
         context.waitTick()
         context.click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
@@ -67,27 +68,27 @@ class MarkerGameTest : FabricClientGameTest {
     private fun row(index: Int) = 80.0 to 49.0 + 14 + index * 22 + 11
 
     private fun doubleClick(context: ClientGameTestContext) {
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(0), row(0))
         context.onClient {
             check(Marker.marked == id(StorageKind.BARREL)) { "Markiert: ${Marker.marked}" }
             check(it.gui.screen() == null) { "Buch bleibt offen" }
         }
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(0), row(0))
         context.onClient {
             check(Marker.marked == null) { "Zweites Mal hebt nicht auf" }
             check(it.gui.screen() is BookScreen) { "Buch schließt beim Aufheben" }
         }
         // Auch auf der Suchseite rechts: beide Behälter mit Stein.
-        open(context, 0)
+        open(context, Tab.SEARCH)
         press(context, 290.0 to 29.0 + 14 + 11, 290.0 to 29.0 + 14 + 11)
         context.onClient { check(Marker.marked == id(StorageKind.BARREL)) { "Suche markiert: ${Marker.marked}" } }
         context.onClient { Marker.clear() }
     }
 
     private fun wrongDoubleClick(context: ClientGameTestContext) {
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(1), row(0))
         context.book {
             check(Marker.marked == null) { "Klick auf zwei Zeilen markiert" }
@@ -96,10 +97,10 @@ class MarkerGameTest : FabricClientGameTest {
     }
 
     private fun buttons(context: ClientGameTestContext) {
-        open(context, 0)
+        open(context, Tab.SEARCH)
         context.click(BookScreen.MARK_BUTTON.centerX, BookScreen.MARK_BUTTON.centerY)
         context.onClient { check(Marker.marked == id(StorageKind.BARREL) && it.gui.screen() == null) { "Button der Suche" } }
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(2))
         context.click(ContentsPage.MARK_BUTTON.centerX, ContentsPage.MARK_BUTTON.centerY)
         context.onClient {
@@ -107,7 +108,7 @@ class MarkerGameTest : FabricClientGameTest {
             val box = Marker.boxes(WorldProbe.current!!).single()
             check(box == AABB(0.0, FLOOR + 0.0, 4.0, 2.0, FLOOR + 1.0, 5.0).inflate(0.02)) { "Umriss: $box" }
         }
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(2))
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("marker-book")
@@ -139,14 +140,14 @@ class MarkerGameTest : FabricClientGameTest {
     }
 
     private fun enderChest(context: ClientGameTestContext) {
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(1), row(1))
         context.onClient { check(Marker.marked == id(StorageKind.ENDER_CHEST) && Marker.boxes(WorldProbe.current!!).size == 1) { "Endertruhe" } }
         // Aus einer anderen Welt gesehen steht sie unter „Überall“ und hat keinen Ort.
         context.onClient { Marker.clear() }
         context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!.copy(dimension = "test:anders"), BlockPoint(0, FLOOR, 0), Session) }
         context.waitTick()
-        context.click(BookScreen.tabArea(1).centerX, BookScreen.tabArea(1).centerY)
+        context.click(BookScreen.tabArea(Tab.CONTAINERS).centerX, BookScreen.tabArea(Tab.CONTAINERS).centerY)
         press(context, row(0), row(0))
         context.book {
             check(it.opened?.kind == StorageKind.ENDER_CHEST) { "Oben steht ${it.opened}" }
@@ -170,7 +171,7 @@ class MarkerGameTest : FabricClientGameTest {
             stash.untrack(checkNotNull(Marker.marked))
             check(Marker.marked == null && Marker.boxes(WorldProbe.current!!).isEmpty()) { "Entfernter Behälter noch markiert" }
         }
-        open(context, 1)
+        open(context, Tab.CONTAINERS)
         press(context, row(0), row(0))
         context.onClient {
             check(Marker.marked != null) { "Für den letzten Fall nichts markiert" }

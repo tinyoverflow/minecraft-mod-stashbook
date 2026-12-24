@@ -2,6 +2,7 @@ package io.github.tinyoverflow.stashbook
 
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
@@ -34,11 +35,11 @@ class ContainersGameTest : FabricClientGameTest {
 
     private fun open(context: ClientGameTestContext) {
         context.openBook()
-        tab(context, 1)
+        tab(context, Tab.CONTAINERS)
     }
 
-    private fun tab(context: ClientGameTestContext, index: Int) {
-        val area = BookScreen.tabArea(index)
+    private fun tab(context: ClientGameTestContext, tab: Tab) {
+        val area = BookScreen.tabArea(tab)
         context.click(area.centerX, area.centerY)
         context.input.setCursorPos(1.0, 1.0)
         context.waitTick()
@@ -76,13 +77,13 @@ class ContainersGameTest : FabricClientGameTest {
     private fun queriesPerTab(context: ClientGameTestContext) {
         context.openBook()
         context.input.typeChars("quarz")
-        tab(context, 1)
+        tab(context, Tab.CONTAINERS)
         context.book { check(it.containers.query.isEmpty() && it.query == "quarz") { "Suchtext wandert mit" } }
         context.input.typeChars("lager")
-        tab(context, 0)
+        tab(context, Tab.SEARCH)
         context.book { check(it.query == "quarz" && it.containers.query == "lager" && it.results.size == 5) { "${it.query}/${it.containers.query}" } }
-        tab(context, 2)
-        tab(context, 1)
+        tab(context, Tab.SETTINGS)
+        tab(context, Tab.CONTAINERS)
         context.input.typeChars("x")
         context.waitTick()
         context.book { check(it.containers.query == "lagerx") { it.containers.query } }
@@ -106,7 +107,7 @@ class ContainersGameTest : FabricClientGameTest {
     private fun empty(context: ClientGameTestContext) {
         context.setScreen { BookScreen(Stash(StashState("leer")), WorldKey("leer", "minecraft:overworld", 1), BlockPoint(0, 64, 0)) }
         context.waitTick()
-        tab(context, 1)
+        tab(context, Tab.CONTAINERS)
         context.book { check(it.isEmpty && it.opened == null) { "Nicht leer" } }
         context.takeScreenshot("containers-empty")
     }

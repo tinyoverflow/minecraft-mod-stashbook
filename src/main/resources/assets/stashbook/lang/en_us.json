@@ -25,7 +25,7 @@
   "stashbook.world.overworld": "Overworld",
   "stashbook.world.nether": "Nether",
   "stashbook.world.end": "The End",
-  "stashbook.world.here": "%s · you are here",
+  "stashbook.world.here": "You are here",
   "stashbook.world.everywhere": "Everywhere",
   "stashbook.action.contents": "Contents",
   "stashbook.action.mark": "Highlight",
@@ -75,5 +75,18 @@
   "stashbook.settings.data.confirm.other": "Delete everything for “%s” with %s containers?",
   "stashbook.action.unmark": "Clear",
   "stashbook.action.unmark_world": "Clear highlight",
-  "stashbook.marked": "%s highlighted: %s"
+  "stashbook.marked": "%s highlighted: %s",
+  "stashbook.tab.categories": "Categories",
+  "stashbook.tab.statistics": "Statistics",
+  "stashbook.categories.other": "Other",
+  "stashbook.statistics.most": "You have the most of",
+  "stashbook.statistics.least": "You have the least of",
+  "stashbook.statistics.hint": "Click to see where it is",
+  "stashbook.statistics.stock": "Your storage",
+  "stashbook.statistics.kinds": "Different items",
+  "stashbook.statistics.total": "Items in total",
+  "stashbook.statistics.containers": "Containers",
+  "stashbook.statistics.worlds": "Worlds",
+  "stashbook.statistics.slots": "Used slots",
+  "stashbook.statistics.recent": "Recently opened"
 }

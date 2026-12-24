@@ -51,14 +51,7 @@ class ContainersPage(private val labels: Labels, private val find: ((StoredConta
     fun drawLeft(pen: Pen) {
         val colors = pen.skin.page
         if (groups.isEmpty()) pen.textCenter(labels.tr("stashbook.search.empty"), 102, 90, colors.muted, colors.shadow)
-        list.draw(pen) { hit ->
-            val seen = labels.seen(hit.container.lastSeen)
-            ContainerList.Texts(
-                count = "${hit.count}/${hit.container.size}",
-                details = listOfNotNull(labels.place(hit), seen).joinToString(" · "),
-                tooltip = listOf(labels.filled(hit.container), labels.seenExactly(hit.container.lastSeen)),
-            )
-        }
+        list.draw(pen, labels::fillTexts)
         pen.text(labels.counted("stashbook.containers", groups.sumOf { it.hits.size }.toLong()), 16, 199, colors.muted, colors.shadow)
     }
 

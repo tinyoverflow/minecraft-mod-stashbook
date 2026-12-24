@@ -140,4 +140,12 @@ class StockTest {
         assertEquals(4, groups.size)
         assertEquals(listOf(far), overview(stock, overworld, origin) { it == far }.single().hits.map { it.container })
     }
+
+    @Test fun `groupedBy sortiert Gruppen nach Menge und laesst die Reihenfolge darin`() {
+        val totals = listOf("a1" to 50L, "b1" to 40L, "b2" to 30L, "c1" to 5L, "a2" to 1L).map { (id, count) -> ItemTotal(ItemKey(id), count) }
+        val groups = totals.groupedBy { it.id.first().takeIf { group -> group != 'c' } }
+        assertEquals(listOf('b', 'a', null), groups.map { it.key })
+        assertEquals(listOf(70L, 51L, 5L), groups.map { it.count })
+        assertEquals(listOf("a1", "a2"), groups[1].items.map { it.item.id })
+    }
 }

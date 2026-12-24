@@ -1,5 +1,6 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.skin.SkinColors
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.fitText
@@ -7,10 +8,8 @@ import net.minecraft.network.chat.Component
 
 /** Behälter unter Überschriften je Welt, einer ist ausgewählt. [onPanel] steht für die Liste auf der rechten Seite. */
 class ContainerList(private val labels: Labels, view: Area, barX: Int, private val onPanel: Boolean) {
-    /** Zwei Zeilen Text und die Zahl rechts. [tooltip] folgt auf Name und Ort. */
-    class Texts(val count: String, val details: String, val tooltip: List<String>)
-
-    private class Row(val y: Int, val height: Int, val title: String, val hit: Hit?)
+    /** Überschrift oder Behälter. [here] heißt: In dieser Welt ist der Spieler. */
+    private class Row(val y: Int, val height: Int, val title: String, val here: Boolean, val hit: Hit?)
 
     val scroll = ScrollArea(view, barX)
     var groups: List<HitGroup> = emptyList()
@@ -34,21 +33,21 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
         var y = 0
         for (group in groups) {
             if (y > 0) y += 3
-            add(Row(y, 14, labels.title(group), null))
+            add(Row(y, 14, labels.title(group), group is HitGroup.Current, null))
             y += 14
             for (hit in group.hits) {
-                add(Row(y, ROW, "", hit))
+                add(Row(y, ROW, "", false, hit))
                 y += ROW
             }
         }
     }
 
-    fun draw(pen: Pen, texts: (Hit) -> Texts) {
+    fun draw(pen: Pen, texts: (Hit) -> RowTexts) {
         pen.clip(scroll.view) { rows.forEach { drawRow(pen, it, texts) } }
         scroll.draw(pen)
     }
 
-    private fun drawRow(pen: Pen, row: Row, texts: (Hit) -> Texts) {
+    private fun drawRow(pen: Pen, row: Row, texts: (Hit) -> RowTexts) {
         val view = scroll.view
         val y = view.y + 1 + row.y - scroll.offset
         if (y + row.height <= view.y || y >= view.y + view.h) return
@@ -57,23 +56,13 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
         val colors = if (onPanel) pen.skin.list else pen.skin.page
         val hit = row.hit
         if (hit == null) {
-            pen.text(fitText(row.title, w - 4, pen.measure), x + 2, y + 1, colors.heading, colors.shadow)
+            pen.text(fitText(row.title, w - 8 - Pen.PLAYER_WIDTH, pen.measure), x + 2, y + 1, colors.heading, colors.shadow)
             pen.line(x + 2, y + 11, w - 4, colors.line)
+            if (row.here) pen.player(x + w - 4, y + 11, labels.tr("stashbook.world.here"))
             return
         }
         if (hit == selected) pen.skin.selection(pen.g, x, y, w, ROW, onList = onPanel)
-        val container = hit.container
-        val text = texts(hit)
-        val name = labels.name(container)
-        pen.g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
-        pen.text(fitText(name, w - 31 - pen.font.width(text.count), pen.measure), x + 23, y + 3, colors.text, colors.shadow)
-        pen.textRight(text.count, x + w - 4, y + 3, colors.number, colors.shadow)
-        pen.text(fitText(text.details, w - 27, pen.measure), x + 23, y + 12, colors.muted, colors.shadow)
-        if (pen.hovers(view) && pen.hovers(Area(x, y, w, ROW))) {
-            val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
-            pen.tooltip = (listOf(name, where) + text.tooltip)
-                .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
-        }
+        pen.containerRow(labels, hit, Area(x, y, w, ROW), colors, texts(hit), clip = view)
     }
 
     /** Wählt die getroffene Zeile aus und gibt sie zurück. */
@@ -87,5 +76,24 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
 
     private companion object {
         const val ROW = 22
+    }
+}
+
+/** Zwei Zeilen Text und die Zahl rechts. [tooltip] folgt auf Name und Ort. */
+class RowTexts(val count: String, val details: String, val tooltip: List<String>)
+
+/** Ein Behälter mit Symbol, Name und Ort. Außerhalb von [clip] gibt es keinen Tooltip. */
+internal fun Pen.containerRow(labels: Labels, hit: Hit, area: Area, colors: SkinColors, text: RowTexts, clip: Area = area) {
+    val container = hit.container
+    val name = labels.name(container)
+    val (x, y, w) = area
+    g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
+    text(fitText(name, w - 31 - font.width(text.count), measure), x + 23, y + 3, colors.text, colors.shadow)
+    textRight(text.count, x + w - 4, y + 3, colors.number, colors.shadow)
+    text(fitText(text.details, w - 27, measure), x + 23, y + 12, colors.muted, colors.shadow)
+    if (hovers(clip) && hovers(area)) {
+        val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
+        tooltip = (listOf(name, where) + text.tooltip)
+            .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
     }
 }

@@ -1,12 +1,8 @@
 package io.github.tinyoverflow.stashbook.client.book
 
-import io.github.tinyoverflow.stashbook.client.Marker
-import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
-import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.ItemTotal
-import io.github.tinyoverflow.stashbook.core.fitText
 import io.github.tinyoverflow.stashbook.core.wrapText
 import net.minecraft.network.chat.Component
 
@@ -18,12 +14,10 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         private set
     var selected: ItemTotal? = null
         private set
-    private val places = ContainerList(labels, Area(206, 28, 176, 158), barX = 377, onPanel = true)
-    val groups get() = places.groups
-    val hit get() = places.selected
+    var places: PlacesPage? = null
+        private set
 
     val leftScroll = ScrollArea(Area(14, 48, 176, 146), barX = 185)
-    val rightScroll get() = places.scroll
     private val isGrid get() = query.isBlank()
 
     init {
@@ -45,13 +39,13 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
     private fun show(matching: List<ItemTotal>) {
         results = matching
         leftScroll.reset()
-        leftScroll.content = if (isGrid) (results.size + COLUMNS - 1) / COLUMNS * SLOT else results.size * ROW
+        leftScroll.content = if (isGrid) (results.size + COLUMNS - 1) / COLUMNS * CELL_HEIGHT else results.size * ROW
         select(results.firstOrNull())
     }
 
     private fun select(total: ItemTotal?) {
         selected = total
-        places.show(total?.let { locate(it.item) }.orEmpty())
+        places = total?.let { PlacesPage(labels, it, locate, back = false) }
     }
 
     fun drawLeft(pen: Pen) {
@@ -66,15 +60,19 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         pen.text(if (isGrid) labels.tr("stashbook.search.sorted", count) else count, 16, 199, colors.muted, colors.shadow)
     }
 
+    /** Ohne Kästchen und mit der Menge unter dem Symbol, damit das Raster nicht wie ein Inventar drängt. */
     private fun drawGrid(pen: Pen) {
+        val colors = pen.skin.page
+        val view = leftScroll.view
         results.forEachIndexed { i, total ->
-            val x = leftScroll.view.x + i % COLUMNS * SLOT
-            val y = leftScroll.view.y + i / COLUMNS * SLOT - leftScroll.offset
-            if (y + SLOT <= leftScroll.view.y || y >= leftScroll.view.y + leftScroll.view.h) return@forEachIndexed
-            pen.skin.slot(pen.g, x, y, highlighted = total == selected)
-            pen.g.fakeItem(labels.stack(total.item), x + 1, y + 1)
-            pen.slotCount(labels.shortCount(total.count), x, y)
-            if (pen.hovers(leftScroll.view) && pen.hovers(Area(x, y, SLOT, SLOT))) {
+            val x = view.x + i % COLUMNS * CELL_WIDTH
+            val y = view.y + i / COLUMNS * CELL_HEIGHT - leftScroll.offset
+            if (y + CELL_HEIGHT <= view.y || y >= view.y + view.h) return@forEachIndexed
+            val chosen = total == selected
+            if (chosen) pen.skin.selection(pen.g, x, y, CELL_WIDTH - 1, CELL_HEIGHT - 1, onList = false)
+            pen.g.fakeItem(labels.stack(total.item), x + (CELL_WIDTH - 1 - 16) / 2, y + 2)
+            pen.textCenter(labels.shortCount(total.count), x + CELL_WIDTH / 2, y + 19, if (chosen) colors.number else colors.muted, colors.shadow)
+            if (pen.hovers(view) && pen.hovers(Area(x, y, CELL_WIDTH, CELL_HEIGHT))) {
                 pen.tooltip = listOf(Component.literal(labels.name(total.item)), Component.literal(labels.count(total.count)))
             }
         }
@@ -104,38 +102,13 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         }
     }
 
-    fun drawRight(pen: Pen) {
-        val total = selected ?: return
-        val colors = pen.skin.page
-        pen.g.fakeItem(labels.stack(total.item), 207, 10)
-        val count = labels.count(total.count)
-        val name = labels.name(total.item)
-        val shown = fitText(name, 152 - pen.font.width(count), pen.measure)
-        pen.text(shown, 226, 14, colors.text, colors.shadow)
-        if (shown != name && pen.hovers(Area(206, 9, 176, 18))) pen.tooltip = listOf(Component.literal(name))
-        pen.textRight(count, 382, 14, colors.number, colors.shadow)
-        pen.skin.listPanel(pen.g, 202, 24, 184, 164)
-        places.draw(pen) { hit ->
-            // Für alle drei Angaben reicht die Zeile nicht, die Verpackung ist wichtiger als das Datum.
-            val packaging = labels.packaging(hit, total.item)
-            ContainerList.Texts(
-                count = labels.count(hit.count),
-                details = listOfNotNull(labels.place(hit), packaging ?: labels.seen(hit.container.lastSeen)).joinToString(" · "),
-                tooltip = listOfNotNull(packaging?.let { labels.tr("stashbook.packed", it) }, labels.seenExactly(hit.container.lastSeen)),
-            )
-        }
-        pen.button(BookScreen.CONTENTS_BUTTON, labels.tr("stashbook.action.contents"), enabled = hit != null)
-        val mark = if (hit != null && hit?.container?.id == Marker.marked) "stashbook.action.unmark" else "stashbook.action.mark"
-        pen.button(BookScreen.MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, enabled = hit?.place != null)
-    }
-
     fun clickLeft(x: Double, y: Double): Boolean {
         if (!leftScroll.view.contains(x, y)) return false
         val row = (y - leftScroll.view.y + leftScroll.offset).toInt()
         val index = if (isGrid) {
-            val column = (x - leftScroll.view.x).toInt() / SLOT
+            val column = (x - leftScroll.view.x).toInt() / CELL_WIDTH
             if (column >= COLUMNS) return false
-            row / SLOT * COLUMNS + column
+            row / CELL_HEIGHT * COLUMNS + column
         } else {
             row / ROW
         }
@@ -143,11 +116,10 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         return true
     }
 
-    fun clickRight(x: Double, y: Double): Hit? = places.click(x, y)
-
     private companion object {
-        const val COLUMNS = 9
-        const val SLOT = 18
+        const val COLUMNS = 6
+        const val CELL_WIDTH = 28
+        const val CELL_HEIGHT = 29
         const val ROW = 22
     }
 }

@@ -8,6 +8,7 @@ import io.github.tinyoverflow.stashbook.client.StashStore
 import io.github.tinyoverflow.stashbook.client.WorldProbe
 import io.github.tinyoverflow.stashbook.client.book.Area
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.DataPage
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage.Category
@@ -41,7 +42,7 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun open(context: ClientGameTestContext, category: Category) {
         context.openBook()
-        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
         context.category(category)
     }
 
@@ -96,18 +97,18 @@ class SettingsGameTest : FabricClientGameTest {
         context.waitTick()
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("settings-worlds-named")
-        click(context, BookScreen.tabArea(1))
+        click(context, BookScreen.tabArea(Tab.CONTAINERS))
         context.input.setCursorPos(1.0, 1.0)
         context.book { book ->
             check(book.containers.titles.contains("Tiefe Hölle")) { "Überschriften: ${book.containers.titles}" }
         }
         context.takeScreenshot("containers-named")
-        click(context, BookScreen.tabArea(2))
+        click(context, BookScreen.tabArea(Tab.SETTINGS))
         context.click(290.0, 28.0 + 22 + 11)
         click(context, WorldsPage.NAME_FIELD)
         repeat(12) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
         context.waitTick()
-        click(context, BookScreen.tabArea(1))
+        click(context, BookScreen.tabArea(Tab.CONTAINERS))
         context.book { check("Nether" in it.containers.titles) { "Vorschlag fehlt: ${it.containers.titles}" } }
     }
 
@@ -137,7 +138,7 @@ class SettingsGameTest : FabricClientGameTest {
         context.takeScreenshot("settings-data-confirm")
         click(context, DataPage.DELETE_BUTTON)
         context.book { check(it.isEmpty) { "Nicht gelöscht" } }
-        click(context, BookScreen.tabArea(0))
+        click(context, BookScreen.tabArea(Tab.SEARCH))
         context.book { check(it.results.isEmpty() && it.selected == null) { "Suche zeigt noch ${it.results.size}" } }
     }
 
@@ -152,7 +153,7 @@ class SettingsGameTest : FabricClientGameTest {
         fun openReal(category: Category) {
             context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!, BlockPoint(0, 64, 0), Session) }
             context.waitTick()
-            click(context, BookScreen.tabArea(2))
+            click(context, BookScreen.tabArea(Tab.SETTINGS))
             context.category(category)
         }
         openReal(Category.WORLDS)

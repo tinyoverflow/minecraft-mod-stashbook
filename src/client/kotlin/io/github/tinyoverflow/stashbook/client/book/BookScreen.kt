@@ -36,7 +36,7 @@ import java.util.Optional
 class BookScreen(
     private val stash: Stash,
     private val world: WorldKey,
-    player: BlockPoint,
+    private val player: BlockPoint,
     private val host: BookHost = NoHost,
 ) : Screen(Component.translatable("stashbook.title")) {
 
@@ -46,10 +46,21 @@ class BookScreen(
     private var all = totals(stock, world.server)
     private val search = SearchPage(labels, all) { locate(stock, it, world, player) }
     val containers = ContainersPage(labels) { overview(stock, world, player, it) }
+    val categories = CategoriesPage(labels) { locate(stock, it, world, player) }
+    val statistics = StatisticsPage(labels) { locate(stock, it, world, player) }
     private var found: ContentsPage? = null
 
     /** Der Behälter, dessen Plätze gerade rechts zu sehen sind. */
     private val contents get() = if (tab == Tab.CONTAINERS) containers.contents else found
+
+    /** Fundorte auf der rechten Seite, verdeckt von [contents]. */
+    private val places: PlacesPage?
+        get() = when (tab) {
+            Tab.SEARCH -> search.places
+            Tab.CATEGORIES -> categories.places
+            Tab.STATISTICS -> statistics.places
+            Tab.CONTAINERS, Tab.SETTINGS -> null
+        }
     val settings = SettingsPage(
         labels,
         WorldsPage(labels, stash, world, renamed = ::worldRenamed) {
@@ -78,12 +89,15 @@ class BookScreen(
     val query get() = search.query
     val results get() = search.results
     val selected get() = search.selected?.item
-    val groups get() = search.groups
+    val groups get() = search.places?.groups.orEmpty()
     val opened: StoredContainer? get() = contents?.container
     fun openedStack(slot: Int): ItemStack? = contents?.stack(slot)
     fun nameOf(item: ItemKey): String = labels.name(item)
     val leftScroll get() = search.leftScroll
-    val rightScroll get() = search.rightScroll
+    val rightScroll get() = checkNotNull(places).scroll
+
+    /** Item, dessen Fundorte rechts stehen. */
+    val located get() = places?.total?.item
 
     override fun init() {
         scale = bookScale(width, height, TOTAL_WIDTH, HEIGHT)
@@ -109,7 +123,7 @@ class BookScreen(
     }
 
     override fun setInitialFocus() {
-        if (tab != Tab.SETTINGS) setInitialFocus(input)
+        if (tab.searches) setInitialFocus(input)
     }
 
     override fun removed() {
@@ -149,6 +163,14 @@ class BookScreen(
         found = null
         search.refresh(all.matching(search.query, labels::name))
         containers.refresh()
+        showOverviews()
+    }
+
+    /** Kategorien und Statistik rechnen erst, wenn sie zu sehen sind. */
+    private fun showOverviews() = when (tab) {
+        Tab.CATEGORIES -> categories.show(all)
+        Tab.STATISTICS -> statistics.show(all, overview(stock, world, player) { true }.flatMap { it.hits })
+        else -> Unit
     }
 
     fun toScreen(x: Double, y: Double): Pair<Double, Double> = originX + x * scale to originY + y * scale
@@ -167,12 +189,28 @@ class BookScreen(
         if (tab == Tab.SETTINGS) {
             settings.draw(pen, delta)
         } else {
-            drawSearchField(pen, delta)
-            if (isEmpty) drawEmptyHint(pen) else if (tab == Tab.CONTAINERS) containers.drawLeft(pen) else search.drawLeft(pen)
-            contents?.draw(pen) ?: if (tab == Tab.SEARCH) search.drawRight(pen) else Unit
+            if (tab.searches) drawSearchField(pen, delta) else pen.heading(labels.tr(tab.title), 101)
+            if (isEmpty) drawEmptyHint(pen) else drawPages(pen)
         }
         pose.popMatrix()
         pen.tooltip?.let { g.setTooltipForNextFrame(font, it, Optional.empty(), mouseX, mouseY) }
+    }
+
+    private fun drawPages(pen: Pen) {
+        when (tab) {
+            Tab.SEARCH -> search.drawLeft(pen)
+            Tab.CATEGORIES -> categories.drawLeft(pen)
+            Tab.CONTAINERS -> containers.drawLeft(pen)
+            Tab.STATISTICS -> statistics.drawLeft(pen)
+            Tab.SETTINGS -> Unit
+        }
+        contents?.let { return it.draw(pen) }
+        places?.let { return it.draw(pen) }
+        when (tab) {
+            Tab.CATEGORIES -> categories.drawRight(pen)
+            Tab.STATISTICS -> statistics.drawRight(pen)
+            else -> Unit
+        }
     }
 
     private fun drawEmptyHint(pen: Pen) {
@@ -185,10 +223,10 @@ class BookScreen(
 
     private fun drawTabs(pen: Pen) {
         for (tab in Tab.entries) {
-            val area = tabArea(tab.ordinal)
+            val area = tabArea(tab)
             val active = tab == this.tab
             val x = area.x + if (active) 0 else TAB_INSET
-            val icon = tabIcon(tab.ordinal, active)
+            val icon = tabIcon(tab, active)
             pen.skin.tab(pen.g, x, area.y, active)
             pen.g.fakeItem(tab.icon, icon.x, icon.y)
             if (pen.hovers(area)) {
@@ -214,13 +252,13 @@ class BookScreen(
         val x = bookX(event.x())
         val y = bookY(event.y())
         if (event.button() != LEFT_BUTTON) return false
-        Tab.entries.firstOrNull { tabArea(it.ordinal).contains(x, y) }?.let {
+        Tab.entries.firstOrNull { tabArea(it).contains(x, y) }?.let {
             open(it)
             clickSound()
             return true
         }
         if (tab == Tab.SETTINGS) return clickSettings(x, y, event, doubleClick)
-        if (input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
+        if (tab.searches && input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
         if (scrolls.any { it.grab(x, y) }) return true
         // Zweimal schnell geklickt zählt nur auf derselben Zeile als Doppelklick.
         val before = lastRow.takeIf { doubleClick }
@@ -246,19 +284,21 @@ class BookScreen(
 
     private fun open(next: Tab) {
         tab = next
+        found = null
         showFields()
         if (next == Tab.SETTINGS) {
             settings.open(settings.category)
             return clearFocus()
         }
-        if (staleNames) refresh()
+        if (staleNames) refresh() else showOverviews()
+        if (!next.searches) return clearFocus()
         input.value = typed
         setFocused(input)
     }
 
     /** Verdeckte Felder dürfen weder Eingaben noch den Fokus bekommen. */
     private fun showFields() {
-        input.visible = tab != Tab.SETTINGS
+        input.visible = tab.searches
         settings.worlds.field.visible = tab == Tab.SETTINGS && settings.category == SettingsPage.Category.WORLDS
     }
 
@@ -279,46 +319,71 @@ class BookScreen(
     /** Alles, was auf der offenen Seite gerade scrollt. */
     private val scrolls: List<ScrollArea>
         get() = when (tab) {
-            Tab.SEARCH -> listOfNotNull(leftScroll, rightScroll.takeIf { found == null })
+            Tab.SEARCH -> listOfNotNull(leftScroll, places?.scroll.takeIf { found == null })
+            Tab.CATEGORIES -> listOfNotNull(categories.leftScroll, (places?.scroll ?: categories.rightScroll).takeIf { found == null })
+            Tab.STATISTICS -> listOfNotNull(places?.scroll.takeIf { found == null })
             Tab.CONTAINERS -> listOf(containers.scroll)
             Tab.SETTINGS -> if (settings.category == SettingsPage.Category.WORLDS) listOf(settings.worlds.scroll) else emptyList()
         }
 
-    private fun clickPages(x: Double, y: Double): Boolean {
-        if (tab == Tab.CONTAINERS) containers.clickLeft(x, y)?.let {
-            lastRow = it
-            return true
-        }
-        if (tab == Tab.SEARCH && search.clickLeft(x, y)) {
-            found = null
-            return true
-        }
-        contents?.let { page ->
-            if (page.clickRemove(x, y)) {
-                if (page.removeConfirmed) remove(page.container)
-                return true
+    private fun clickPages(x: Double, y: Double): Boolean = clickLeft(x, y) || clickRight(x, y)
+
+    private fun clickLeft(x: Double, y: Double): Boolean {
+        val hit = when (tab) {
+            Tab.SEARCH -> search.clickLeft(x, y)
+            Tab.CATEGORIES -> categories.clickLeft(x, y)
+            Tab.STATISTICS -> statistics.clickLeft(x, y)
+            Tab.CONTAINERS -> {
+                lastRow = containers.clickLeft(x, y)
+                lastRow != null
             }
-            if (page.hit.place != null && ContentsPage.MARK_BUTTON.contains(x, y)) {
-                mark(page.hit)
-                return true
+            Tab.SETTINGS -> false
+        }
+        if (hit) found = null
+        return hit
+    }
+
+    private fun clickRight(x: Double, y: Double): Boolean {
+        contents?.let { return clickContents(it, x, y) }
+        places?.let { return clickPlaces(it, x, y) }
+        return when (tab) {
+            Tab.CATEGORIES -> categories.clickRight(x, y)
+            Tab.STATISTICS -> {
+                val hit = statistics.clickRight(x, y) ?: return false
+                found = ContentsPage(labels, hit, wanted = null, back = true)
+                true
             }
-            if (!page.clickBack(x, y)) return false
+            else -> false
+        }
+    }
+
+    private fun clickContents(page: ContentsPage, x: Double, y: Double): Boolean {
+        if (page.clickRemove(x, y)) {
+            if (page.removeConfirmed) remove(page.container)
+        } else if (page.hit.place != null && ContentsPage.MARK_BUTTON.contains(x, y)) {
+            mark(page.hit)
+        } else if (page.clickBack(x, y)) {
             found = null
-            return true
+        } else {
+            return false
         }
-        if (tab != Tab.SEARCH) return false
-        val hit = search.hit
-        val item = selected
-        if (hit != null && item != null && CONTENTS_BUTTON.contains(x, y)) {
-            found = ContentsPage(labels, hit, item, back = true)
-            return true
-        }
-        if (hit?.place != null && MARK_BUTTON.contains(x, y)) {
+        return true
+    }
+
+    private fun clickPlaces(page: PlacesPage, x: Double, y: Double): Boolean {
+        val hit = page.hit
+        if (page.clickBack(x, y)) {
+            categories.closePlaces()
+            statistics.closePlaces()
+        } else if (hit != null && CONTENTS_BUTTON.contains(x, y)) {
+            found = ContentsPage(labels, hit, page.total.item, back = true)
+        } else if (hit?.place != null && MARK_BUTTON.contains(x, y)) {
             mark(hit)
-            return true
+        } else {
+            lastRow = page.click(x, y)
+            return lastRow != null
         }
-        lastRow = search.clickRight(x, y)
-        return lastRow != null
+        return true
     }
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
@@ -327,7 +392,7 @@ class BookScreen(
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        (scrolls + leftScroll + rightScroll + containers.scroll + settings.worlds.scroll).forEach { it.release() }
+        scrolls.forEach { it.release() }
         return super.mouseReleased(event)
     }
 
@@ -341,9 +406,12 @@ class BookScreen(
     private fun clickSound() =
         minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
 
-    private enum class Tab(item: () -> Item, val title: String) {
-        SEARCH({ Items.SPYGLASS }, "stashbook.tab.search"),
-        CONTAINERS({ Items.CHEST }, "stashbook.tab.containers"),
+    /** [searches]: Die Seite hat ein Suchfeld. */
+    enum class Tab(item: () -> Item, val title: String, val searches: Boolean = false) {
+        SEARCH({ Items.SPYGLASS }, "stashbook.tab.search", searches = true),
+        CATEGORIES({ Items.BOOKSHELF }, "stashbook.tab.categories"),
+        CONTAINERS({ Items.CHEST }, "stashbook.tab.containers", searches = true),
+        STATISTICS({ Items.WRITABLE_BOOK }, "stashbook.tab.statistics"),
         SETTINGS({ Items.COMPARATOR }, "stashbook.tab.settings");
 
         val icon: ItemStack by lazy { ItemStack(item()) }
@@ -363,13 +431,13 @@ class BookScreen(
         val MARK_BUTTON = Area(296, 190, 86, 17)
         val BACK_BUTTON = Area(206, 10, 16, 17)
 
-        fun tabArea(index: Int) = Area(-25, 16 + index * 30, 25, 26)
+        fun tabArea(tab: Tab) = Area(-25, 16 + tab.ordinal * 30, 25, 26)
 
         /** Mittig im sichtbaren Teil des Reiters. Inaktive Reiter stecken tiefer im Buch. */
-        fun tabIcon(index: Int, active: Boolean): Area {
-            val tab = tabArea(index)
+        fun tabIcon(tab: Tab, active: Boolean): Area {
+            val area = tabArea(tab)
             val hidden = if (active) 0 else TAB_INSET
-            return Area(tab.x + hidden + (tab.w - hidden - 16) / 2, tab.y + 5, 16, 16)
+            return Area(area.x + hidden + (area.w - hidden - 16) / 2, area.y + 5, 16, 16)
         }
     }
 }

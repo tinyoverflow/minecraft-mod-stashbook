@@ -34,6 +34,7 @@ public class GenerateTextures {
 
     public static void main(String[] args) throws IOException {
         bookmarks();
+        save(GUI.resolve("sprites/player.png"), player());
         for (var entry : THEMES.entrySet()) {
             String name = entry.getKey();
             Theme t = entry.getValue();
@@ -62,6 +63,18 @@ public class GenerateTextures {
         save(dir.resolve("off_hovered.png"), bookmark(0x2b2b2b, mix(grey, 0xffffff, .25)));
         save(dir.resolve("on.png"), bookmark(0x2a160c, red));
         save(dir.resolve("on_hovered.png"), bookmark(0x2a160c, mix(red, 0xffffff, .2)));
+    }
+
+    /** Kleine Spielfigur für „hier bist du“. */
+    static BufferedImage player() {
+        String[] rows = {".HHHH.", ".HHHH.", ".HSSH.", ".ESSE.", ".SBBS.", "CCCCCC", "SCCCCS", "SCCCCS", ".PPPP.", ".PPPP.", ".K..K."};
+        var colors = Map.of('H', 0x4a2f1b, 'S', 0xc68e6f, 'E', 0x4b3fa0, 'B', 0x8a5540, 'C', 0x1fa5a5, 'P', 0x4a45a8, 'K', 0x5c5c5c);
+        var image = new BufferedImage(6, rows.length, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < rows.length; y++) for (int x = 0; x < 6; x++) {
+            Integer color = colors.get(rows[y].charAt(x));
+            if (color != null) image.setRGB(x, y, 0xff000000 | color);
+        }
+        return image;
     }
 
     static BufferedImage book(Theme t) {

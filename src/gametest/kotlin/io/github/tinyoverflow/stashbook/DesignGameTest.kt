@@ -2,6 +2,7 @@ package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.PackSkin
@@ -40,7 +41,7 @@ class DesignGameTest : FabricClientGameTest {
 
     /** Icons sollen weder den Einband noch den Rand ihres Reiters berühren. */
     private fun tabsLeaveRoom() {
-        for (index in 0..2) for (active in listOf(true, false)) {
+        for (index in Tab.entries) for (active in listOf(true, false)) {
             val tab = BookScreen.tabArea(index)
             val icon = BookScreen.tabIcon(index, active)
             check(icon.x + icon.w <= -3) { "Icon $index ragt an das Buch: $icon" }
@@ -50,7 +51,7 @@ class DesignGameTest : FabricClientGameTest {
 
     private fun chooseInSettings(context: ClientGameTestContext) {
         context.openBook()
-        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
         context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-light")
         for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
@@ -58,7 +59,7 @@ class DesignGameTest : FabricClientGameTest {
             context.click(row.centerX, row.centerY)
             context.onClient { check(Skins.design == design) { "$design erwartet, ist ${Skins.design}" } }
         }
-        context.click(BookScreen.tabArea(0).centerX, BookScreen.tabArea(0).centerY)
+        context.click(BookScreen.tabArea(Tab.SEARCH).centerX, BookScreen.tabArea(Tab.SEARCH).centerY)
         context.input.typeChars("quarz")
         context.waitTick()
         context.book { check(it.results.size == 5) { "Suche nach den Einstellungen ohne Fokus: '${it.query}'" } }
@@ -100,7 +101,7 @@ class DesignGameTest : FabricClientGameTest {
             }
         }
         context.openBook()
-        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
         context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-server-pack")
         context.onClient {
@@ -127,7 +128,7 @@ class DesignGameTest : FabricClientGameTest {
 
     private fun settingsIgnoreTyping(context: ClientGameTestContext) {
         context.openBook()
-        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
         context.input.pressKey(InputConstants.KEY_TAB)
         context.input.typeChars("quarz")
         context.waitTick()

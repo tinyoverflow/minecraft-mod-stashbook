@@ -25,7 +25,7 @@
   "stashbook.world.overworld": "Oberwelt",
   "stashbook.world.nether": "Nether",
   "stashbook.world.end": "Ende",
-  "stashbook.world.here": "%s · du bist hier",
+  "stashbook.world.here": "Du bist hier",
   "stashbook.world.everywhere": "Überall",
   "stashbook.action.contents": "Inhalt",
   "stashbook.action.mark": "Markieren",
@@ -75,5 +75,18 @@
   "stashbook.settings.data.confirm.other": "Alles zu „%s“ mit %s Behältern löschen?",
   "stashbook.action.unmark": "Aufheben",
   "stashbook.action.unmark_world": "Markierung aufheben",
-  "stashbook.marked": "%s markiert: %s"
+  "stashbook.marked": "%s markiert: %s",
+  "stashbook.tab.categories": "Kategorien",
+  "stashbook.tab.statistics": "Statistik",
+  "stashbook.categories.other": "Sonstiges",
+  "stashbook.statistics.most": "Davon hast du am meisten",
+  "stashbook.statistics.least": "Davon hast du am wenigsten",
+  "stashbook.statistics.hint": "Klick zeigt die Fundorte",
+  "stashbook.statistics.stock": "Dein Lager",
+  "stashbook.statistics.kinds": "Gegenstände",
+  "stashbook.statistics.total": "Stück insgesamt",
+  "stashbook.statistics.containers": "Behälter",
+  "stashbook.statistics.worlds": "Welten",
+  "stashbook.statistics.slots": "Belegte Plätze",
+  "stashbook.statistics.recent": "Zuletzt geöffnet"
 }

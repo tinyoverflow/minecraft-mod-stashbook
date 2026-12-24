@@ -114,7 +114,7 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
     }
 
     fun title(group: HitGroup): String = when (group) {
-        is HitGroup.Current -> tr("stashbook.world.here", world(group.world))
+        is HitGroup.Current -> world(group.world)
         is HitGroup.Everywhere -> tr("stashbook.world.everywhere")
         is HitGroup.Other -> world(group.world)
     }
@@ -144,6 +144,13 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
         tr("stashbook.seen.exact", seen(at), DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone).format(at))
 
     fun filled(container: StoredContainer): String = tr("stashbook.contents.filled", container.slots.size, container.size)
+
+    /** Zeile eines Behälters mit Füllstand statt Menge. */
+    fun fillTexts(hit: Hit) = RowTexts(
+        count = "${hit.container.slots.size}/${hit.container.size}",
+        details = listOfNotNull(place(hit), seen(hit.container.lastSeen)).joinToString(" · "),
+        tooltip = listOf(filled(hit.container), seenExactly(hit.container.lastSeen)),
+    )
 
     fun count(count: Long): String = groupedCount(count, locale)
     fun shortCount(count: Long): String = compactCount(count, locale)

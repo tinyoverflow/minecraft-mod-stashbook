@@ -5,6 +5,15 @@ import kotlin.math.sqrt
 
 data class ItemTotal(val item: ItemKey, val count: Long)
 
+/** Items einer Gruppe in der Reihenfolge der Ausgangsliste, [count] ist ihre Menge zusammen. */
+data class ItemGroup<K>(val key: K, val items: List<ItemTotal>) {
+    val count: Long = items.sumOf { it.count }
+}
+
+/** Gruppen nach Menge, die größte zuerst. */
+fun <K> List<ItemTotal>.groupedBy(key: (ItemKey) -> K): List<ItemGroup<K>> =
+    groupBy { key(it.item) }.map { (group, items) -> ItemGroup(group, items) }.sortedByDescending { it.count }
+
 /**
  * [distance] ist nur in der aktuellen Welt bekannt, [place] fehlt bei Endertruhen ohne Ort in dieser Welt.
  * [packed] heißt, dass das Item nur in Shulker-Kisten oder Bündeln liegt.

@@ -91,12 +91,13 @@ class WorldsPage(
         val w = view.w - if (scroll.scrolls) 9 else 0
         if (row.world == selected) pen.skin.selection(pen.g, view.x, y, w, ROW, onList = false)
         val name = labels.world(row.world)
-        val title = if (row.world == current) labels.tr("stashbook.world.here", name) else name
         val count = labels.counted("stashbook.containers", row.count.toLong())
         // Ist die Welt benannt, hilft der Vorschlagsname beim Wiedererkennen.
         val origin = labels.suggested(row.world).takeIf { it != name }
-        pen.text(fitText(title, w - 10, pen.measure), view.x + 5, y + 3, colors.text, colors.shadow)
-        pen.text(fitText(listOfNotNull(count, origin).joinToString(" · "), w - 10, pen.measure), view.x + 5, y + 12, colors.muted, colors.shadow)
+        val textWidth = w - 14 - Pen.PLAYER_WIDTH
+        if (row.world == current) pen.player(view.x + w - 5, y + 17, labels.tr("stashbook.world.here"))
+        pen.text(fitText(name, textWidth, pen.measure), view.x + 5, y + 3, colors.text, colors.shadow)
+        pen.text(fitText(listOfNotNull(count, origin).joinToString(" · "), textWidth, pen.measure), view.x + 5, y + 12, colors.muted, colors.shadow)
     }
 
     private val deletable get() = stash.countIn(selected) > 0 || stash.worldName(selected) != null
