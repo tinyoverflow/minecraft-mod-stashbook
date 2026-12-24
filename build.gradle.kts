@@ -71,8 +71,10 @@ fun changelog(): String {
 }
 
 modrinth {
-    token = providers.environmentVariable("MODRINTH_TOKEN")
-    projectId = providers.environmentVariable("MODRINTH_PROJECT_ID")
+    // Das Plugin verlangt beide Angaben auch im Probelauf.
+    val dryRunValue = providers.gradleProperty("modrinthDebug").map { "dry-run" }
+    token = providers.environmentVariable("MODRINTH_TOKEN").orElse(dryRunValue)
+    projectId = providers.environmentVariable("MODRINTH_PROJECT_ID").orElse(dryRunValue)
     versionNumber = project.version.toString()
     versionName = "Stashbook ${project.version}"
     versionType = "release"
@@ -91,4 +93,4 @@ modrinth {
     }
 }
 
-apply(from = "gradle/modrinth-gallery.gradle")
+apply(from = "gradle/modrinth-page.gradle")

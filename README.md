@@ -64,9 +64,9 @@ Releases are made from the commit messages, which follow [Conventional Commits](
 1. After each push to `main`, GitHub Actions opens or updates a pull request with the next version and its changelog.
 2. Merging that pull request creates the tag and the GitHub release, attaches the jar and uploads the same jar and changelog to Modrinth.
 
-The description on Modrinth is this README up to the "Building" section. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
+The description on Modrinth is this README up to the "Building" section. Its first paragraph is also the summary there. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
 
-`./gradlew modrinth modrinthSyncBody modrinthSyncGallery -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
+`./gradlew modrinth modrinthSyncBody modrinthSyncPage -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
 
 The gallery images come from `GalleryGameTest`, the title image from `tools/GenerateTitle.java`, the icon from `tools/GenerateTextures.java`.
 
