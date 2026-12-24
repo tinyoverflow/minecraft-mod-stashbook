@@ -64,7 +64,9 @@ Releases are made from the commit messages, which follow [Conventional Commits](
 1. After each push to `main`, GitHub Actions opens or updates a pull request with the next version and its changelog.
 2. Merging that pull request creates the tag and the GitHub release, attaches the jar and uploads the same jar and changelog to Modrinth.
 
-The description on Modrinth is this README up to the "Building" section. Its first paragraph is also the summary there. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
+Versions starting with `0.` or ending in `-RC` are published as beta, on GitHub as pre-release. All others are full releases. To choose the next version yourself, for example `1.0.0-RC` or `1.0.0`, add a line `Release-As: 1.0.0` at the end of a commit message.
+
+The description on Modrinth is this README up to the "Building" section. Its first paragraph is also the summary there, and the links come from `contact` in `fabric.mod.json`. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
 
 `./gradlew modrinth modrinthSyncBody modrinthSyncPage -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
 

@@ -77,7 +77,10 @@ modrinth {
     projectId = providers.environmentVariable("MODRINTH_PROJECT_ID").orElse(dryRunValue)
     versionNumber = project.version.toString()
     versionName = "Stashbook ${project.version}"
-    versionType = "release"
+    // 0.x und Vorabversionen wie 1.0.0-RC oder 1.0.0-rc.2 sind Beta.
+    versionType = version.toString().let {
+        if (it.startsWith("0.") || Regex("""-rc[.\d]*$""", RegexOption.IGNORE_CASE).containsMatchIn(it)) "beta" else "release"
+    }
     changelog = provider { changelog() }
     uploadFile.set(tasks.jar)
     gameVersions.add(prop("minecraft_version"))

@@ -6,6 +6,7 @@
       "package-name": "stashbook",
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
+      "prerelease": true,
       "extra-files": ["gradle.properties"],
       "changelog-sections": [
         { "type": "feat", "section": "Added" },
