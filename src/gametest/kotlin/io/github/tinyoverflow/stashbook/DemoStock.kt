@@ -16,13 +16,13 @@ import java.time.Instant
 
 /** Beispielbestand aus den Mockups für Screenshots und Suchtests. */
 object DemoStock {
-    fun stash(world: WorldKey, player: BlockPoint): Stash {
-        val containers = containers(world, player)
+    fun stash(world: WorldKey, player: BlockPoint, english: Boolean = false): Stash {
+        val containers = containers(world, player, english)
         val worlds = containers.flatMap { it.places }.map { it.world }.distinct().map { KnownWorld(it, "demo") }
         return Stash(StashState(world.server, containers, worlds))
     }
 
-    fun containers(world: WorldKey, player: BlockPoint): List<StoredContainer> {
+    fun containers(world: WorldKey, player: BlockPoint, english: Boolean = false): List<StoredContainer> {
         val far = world.copy(dimension = if (world.dimension == NETHER) "minecraft:overworld" else NETHER)
         val now = Instant.now()
         val result = mutableListOf<StoredContainer>()
@@ -35,7 +35,7 @@ object DemoStock {
             }
             result += StoredContainer(
                 id = "demo-${result.size}", server = place.server, group = "demo",
-                places = listOfNotNull(pos?.let { Place(place, it) }), kind = kind, name = name?.let(::cleanName), size = size,
+                places = listOfNotNull(pos?.let { Place(place, it) }), kind = kind, name = name?.let { if (english) english(it) else it }?.let(::cleanName), size = size,
                 slots = split(*stacks).mapIndexed { slot, (item, count) -> SlotEntry(slot, item, count) },
                 lastSeen = now.minus(Duration.ofDays(days)),
             )
@@ -64,6 +64,17 @@ object DemoStock {
             add("Lager ${i + 1}", StorageKind.LARGE_CHEST, 54, 20 + i * 2, 0, *stacks.toTypedArray())
         }
         return result
+    }
+
+    private fun english(name: String) = when (name) {
+        "Quarzlager" -> "Quartz storage"
+        "Außenposten" -> "Outpost"
+        "Kupferlager Süd, Regal 3, Reihe 2, unten links" -> "Copper south"
+        "NICHT ANFASSEN gehört zum Dachprojekt!!!" -> "Do not touch!"
+        "Baustelle" -> "Building site"
+        "Kupferreste" -> "Copper scraps"
+        "Kupferbau" -> "Copper blocks"
+        else -> name.replace("Lager", "Storage")
     }
 
     private const val NETHER = "minecraft:the_nether"
