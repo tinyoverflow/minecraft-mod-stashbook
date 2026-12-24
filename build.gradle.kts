@@ -61,9 +61,11 @@ tasks.jar { from("COPYING", "COPYING.LESSER") }
 
 tasks.test { useJUnitPlatform() }
 
-/** Abschnitt der aktuellen Version aus CHANGELOG.md. */
+/** Abschnitt der aktuellen Version aus CHANGELOG.md, Überschrift `## 0.1.0` oder `## [0.2.0](…) (Datum)`. */
 fun changelog(): String {
-    val section = file("CHANGELOG.md").readText().substringAfter("\n## $version\n", "").substringBefore("\n## ").trim()
+    val heading = Regex("""(?m)^## \[?${Regex.escape(version.toString())}(?![\w.+-]).*$""")
+    val text = file("CHANGELOG.md").readText()
+    val section = heading.find(text)?.let { text.substring(it.range.last + 1).substringBefore("\n## ").trim() }.orEmpty()
     check(section.isNotEmpty()) { "CHANGELOG.md hat keinen Abschnitt für $version" }
     return section
 }

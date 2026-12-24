@@ -59,21 +59,18 @@ You need JDK 25.
 
 ## Releasing
 
-1. Set `version` in `gradle.properties` and add a section for it to `CHANGELOG.md`.
-2. Commit, then tag the commit and push the tag:
+Releases are made from the commit messages, which follow [Conventional Commits](https://www.conventionalcommits.org). `feat:`, `fix:` and `perf:` end up in the changelog, everything else does not.
 
-   ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
+1. After each push to `main`, GitHub Actions opens or updates a pull request with the next version and its changelog.
+2. Merging that pull request creates the tag and the GitHub release, attaches the jar and uploads the same jar and changelog to Modrinth.
 
-GitHub Actions builds the jar, uploads it to Modrinth and updates the description there with this README, up to the "Building" section. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
+The description on Modrinth is this README up to the "Building" section. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
 
 `./gradlew modrinth modrinthSyncBody modrinthSyncGallery -PmodrinthDebug --no-configuration-cache` shows what would happen without uploading anything.
 
 The gallery images come from `GalleryGameTest`, the title image from `tools/GenerateTitle.java`, the icon from `tools/GenerateTextures.java`.
 
-This needs two entries in the GitHub repository under *Settings → Secrets and variables → Actions*:
+Under *Settings → Actions → General*, GitHub Actions must be allowed to create pull requests. Under *Settings → Secrets and variables → Actions*, two entries are needed:
 
 | Kind | Name | Value |
 | --- | --- | --- |
