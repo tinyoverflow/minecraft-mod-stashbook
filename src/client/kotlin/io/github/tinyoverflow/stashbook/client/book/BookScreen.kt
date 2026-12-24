@@ -1,14 +1,18 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.BookHost
+import io.github.tinyoverflow.stashbook.client.NoHost
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
+import io.github.tinyoverflow.stashbook.core.Stash
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
 import io.github.tinyoverflow.stashbook.core.bookScale
 import io.github.tinyoverflow.stashbook.core.locate
 import io.github.tinyoverflow.stashbook.core.matching
+import io.github.tinyoverflow.stashbook.core.overview
 import io.github.tinyoverflow.stashbook.core.totals
 import io.github.tinyoverflow.stashbook.core.wrapText
 import net.minecraft.client.Minecraft
@@ -29,16 +33,22 @@ import java.util.Optional
  * Auf kleinen Bildschirmen wird es verkleinert, Maus und Zeichnung nutzen dieselbe Umrechnung.
  */
 class BookScreen(
-    private var stock: List<StoredContainer>,
+    private val stash: Stash,
     private val world: WorldKey,
     player: BlockPoint,
-    private val onRemove: (StoredContainer) -> Unit = {},
+    private val host: BookHost = NoHost,
 ) : Screen(Component.translatable("stashbook.title")) {
 
+    var stock: List<StoredContainer> = stash.state.containers
+        private set
     private val labels = Labels(Minecraft.getInstance(), stock)
     private var all = totals(stock, world.server)
     private val search = SearchPage(labels, all) { locate(stock, it, world, player) }
-    private var contents: ContentsPage? = null
+    val containers = ContainersPage(labels) { overview(stock, world, player, it) }
+    private var found: ContentsPage? = null
+
+    /** Der Behälter, dessen Plätze gerade rechts zu sehen sind. */
+    private val contents get() = if (tab == Tab.CONTAINERS) containers.contents else found
     private val settings = SettingsPage(labels)
     private var tab = Tab.SEARCH
     private lateinit var input: EditBox
@@ -47,7 +57,7 @@ class BookScreen(
     private var originX = 0f
     private var originY = 0f
 
-    val isEmpty get() = all.isEmpty()
+    val isEmpty get() = stock.isEmpty()
     val query get() = search.query
     val results get() = search.results
     val selected get() = search.selected?.item
@@ -63,7 +73,6 @@ class BookScreen(
         originX = wholePixel((width - TOTAL_WIDTH * scale) / 2 + TABS_WIDTH * scale)
         originY = wholePixel((height - HEIGHT * scale) / 2)
 
-        val typed = if (::input.isInitialized) input.value else ""
         val x = 20 + font.width(labels.tr("stashbook.search.label"))
         input = EditBox(font, x, 31, 188 - x, 10, Component.translatable("stashbook.search.label"))
         input.isBordered = false
@@ -71,7 +80,7 @@ class BookScreen(
         input.setMaxLength(64)
         input.value = typed
         input.setResponder(::onQuery)
-        input.visible = tab == Tab.SEARCH
+        input.visible = tab != Tab.SETTINGS
         addWidget(input)
     }
 
@@ -82,7 +91,7 @@ class BookScreen(
     }
 
     override fun setInitialFocus() {
-        if (tab == Tab.SEARCH) setInitialFocus(input)
+        if (tab != Tab.SETTINGS) setInitialFocus(input)
     }
 
     override fun removed() {
@@ -92,22 +101,30 @@ class BookScreen(
 
     override fun isPauseScreen() = false
 
+    private val typed get() = if (tab == Tab.CONTAINERS) containers.query else search.query
+
     private fun onQuery(text: String) {
-        if (text == search.query) return
-        search(text)
+        if (text == typed) return
+        if (tab == Tab.CONTAINERS) containers.search(text) else search(text)
     }
 
     fun search(text: String) {
-        contents = null
+        found = null
         search.search(text, all.matching(text, labels::name))
     }
 
     private fun remove(container: StoredContainer) {
-        onRemove(container)
-        stock = stock - container
+        stash.untrack(container.id)
+        host.changed(stash)
+        refresh()
+    }
+
+    private fun refresh() {
+        stock = stash.state.containers
         all = totals(stock, world.server)
-        contents = null
+        found = null
         search.refresh(all.matching(search.query, labels::name))
+        containers.refresh()
     }
 
     fun toScreen(x: Double, y: Double): Pair<Double, Double> = originX + x * scale to originY + y * scale
@@ -127,8 +144,8 @@ class BookScreen(
             settings.draw(pen)
         } else {
             drawSearchField(pen, delta)
-            if (isEmpty) drawEmptyHint(pen) else search.drawLeft(pen)
-            contents?.draw(pen) ?: search.drawRight(pen)
+            if (isEmpty) drawEmptyHint(pen) else if (tab == Tab.CONTAINERS) containers.drawLeft(pen) else search.drawLeft(pen)
+            contents?.draw(pen) ?: if (tab == Tab.SEARCH) search.drawRight(pen) else Unit
         }
         pose.popMatrix()
         pen.tooltip?.let { g.setTooltipForNextFrame(font, it, Optional.empty(), mouseX, mouseY) }
@@ -151,10 +168,7 @@ class BookScreen(
             pen.skin.tab(pen.g, x, area.y, active)
             pen.g.fakeItem(tab.icon, icon.x, icon.y)
             if (pen.hovers(area)) {
-                pen.tooltip = listOfNotNull(
-                    Component.translatable(tab.title),
-                    if (tab.ready) null else Component.translatable("stashbook.later").withColor(0xaaaaaa),
-                )
+                pen.tooltip = listOf(Component.translatable(tab.title))
             }
         }
     }
@@ -162,13 +176,13 @@ class BookScreen(
     private fun drawSearchField(pen: Pen, delta: Float) {
         val skin = pen.skin
         val colors = skin.page
-        pen.textCenter(title.string, 101, 13, colors.heading, colors.shadow)
+        pen.textCenter(if (tab == Tab.CONTAINERS) labels.tr(tab.title) else title.string, 101, 13, colors.heading, colors.shadow)
         pen.line(40, 23, 122, colors.line)
         pen.text(labels.tr("stashbook.search.label"), 16, 31, colors.muted, colors.shadow)
         skin.searchField(pen.g, input.x - 2, 28, 190 - input.x, 14)
         input.setTextColor(skin.field.color)
         input.setTextShadow(skin.field.shadow)
-        if (input.value.isEmpty()) pen.text(labels.tr("stashbook.search.hint"), input.x + 4, input.y, skin.fieldHint)
+        if (input.value.isEmpty()) pen.text(labels.tr(if (tab == Tab.CONTAINERS) "stashbook.containers.hint" else "stashbook.search.hint"), input.x + 4, input.y, skin.fieldHint)
         input.extractRenderState(pen.g, pen.mouseX.toInt(), pen.mouseY.toInt(), delta)
     }
 
@@ -176,26 +190,37 @@ class BookScreen(
         val x = bookX(event.x())
         val y = bookY(event.y())
         if (event.button() != LEFT_BUTTON) return false
-        Tab.entries.firstOrNull { it.ready && tabArea(it.ordinal).contains(x, y) }?.let {
+        Tab.entries.firstOrNull { tabArea(it.ordinal).contains(x, y) }?.let {
             open(it)
             clickSound()
             return true
         }
         if (tab == Tab.SETTINGS) return settings.click(x, y).also { if (it) clickSound() }
         if (input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
-        if (leftScroll.grab(x, y) || contents == null && rightScroll.grab(x, y)) return true
+        if (scrolls.any { it.grab(x, y) }) return true
         return clickPages(x, y).also { if (it) clickSound() }
     }
 
     private fun open(next: Tab) {
         tab = next
-        input.visible = next == Tab.SEARCH
-        if (next == Tab.SEARCH) setFocused(input) else clearFocus()
+        input.visible = next != Tab.SETTINGS
+        if (next == Tab.SETTINGS) return clearFocus()
+        input.value = typed
+        setFocused(input)
     }
 
+    /** Alles, was auf der offenen Seite gerade scrollt. */
+    private val scrolls: List<ScrollArea>
+        get() = when (tab) {
+            Tab.SEARCH -> listOfNotNull(leftScroll, rightScroll.takeIf { found == null })
+            Tab.CONTAINERS -> listOf(containers.scroll)
+            Tab.SETTINGS -> emptyList()
+        }
+
     private fun clickPages(x: Double, y: Double): Boolean {
-        if (search.clickLeft(x, y)) {
-            contents = null
+        if (tab == Tab.CONTAINERS && containers.clickLeft(x, y)) return true
+        if (tab == Tab.SEARCH && search.clickLeft(x, y)) {
+            found = null
             return true
         }
         contents?.let { page ->
@@ -203,14 +228,15 @@ class BookScreen(
                 if (page.removeConfirmed) remove(page.container)
                 return true
             }
-            if (!BACK_BUTTON.contains(x, y)) return false
-            contents = null
+            if (!page.clickBack(x, y)) return false
+            found = null
             return true
         }
+        if (tab != Tab.SEARCH) return false
         val hit = search.hit
         val item = selected
         if (hit != null && item != null && CONTENTS_BUTTON.contains(x, y)) {
-            contents = ContentsPage(labels, hit, item)
+            found = ContentsPage(labels, hit, item, back = true)
             return true
         }
         return search.clickRight(x, y)
@@ -218,19 +244,17 @@ class BookScreen(
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
         val y = bookY(event.y())
-        return leftScroll.drag(y) || rightScroll.drag(y)
+        return scrolls.any { it.drag(y) }
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        leftScroll.release()
-        rightScroll.release()
+        (scrolls + leftScroll + rightScroll).forEach { it.release() }
         return super.mouseReleased(event)
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontal: Double, vertical: Double): Boolean {
-        if (tab != Tab.SEARCH) return false
-        val x = bookX(mouseX)
-        val area = if (x < PAGE_FOLD) leftScroll else if (contents == null) rightScroll else return false
+        val left = bookX(mouseX) < PAGE_FOLD
+        val area = scrolls.firstOrNull { (it.view.x < PAGE_FOLD) == left } ?: return false
         area.offset -= (vertical * SCROLL_STEP).toInt()
         return true
     }
@@ -238,10 +262,10 @@ class BookScreen(
     private fun clickSound() =
         minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
 
-    private enum class Tab(item: () -> Item, val title: String, val ready: Boolean) {
-        SEARCH({ Items.SPYGLASS }, "stashbook.tab.search", ready = true),
-        CONTAINERS({ Items.CHEST }, "stashbook.tab.containers", ready = false),
-        SETTINGS({ Items.COMPARATOR }, "stashbook.tab.settings", ready = true);
+    private enum class Tab(item: () -> Item, val title: String) {
+        SEARCH({ Items.SPYGLASS }, "stashbook.tab.search"),
+        CONTAINERS({ Items.CHEST }, "stashbook.tab.containers"),
+        SETTINGS({ Items.COMPARATOR }, "stashbook.tab.settings");
 
         val icon: ItemStack by lazy { ItemStack(item()) }
     }

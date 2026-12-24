@@ -4,10 +4,14 @@ import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.fitText
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
-/** Rechte Seite mit allen Plätzen eines Behälters, wie sie beim letzten Öffnen aussahen. */
-class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: ItemKey) {
+/**
+ * Rechte Seite mit allen Plätzen eines Behälters, wie sie beim letzten Öffnen aussahen.
+ * [wanted] ist hervorgehoben, ohne sind alle Plätze gleich. [back] zeigt den Pfeil zurück.
+ */
+class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: ItemKey?, private val back: Boolean) {
     val container = hit.container
     private val slots = container.slots.associateBy { it.slot }
     private val stacks = slots.mapValues { labels.stack(it.value) }
@@ -20,20 +24,26 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
 
     fun draw(pen: Pen) {
         val colors = pen.skin.page
-        pen.button(BookScreen.BACK_BUTTON, "<")
-        pen.g.fakeItem(labels.icon(container.kind), 226, 10)
-        pen.text(fitText(labels.name(container), 136, pen.measure), 246, 10, colors.text, colors.shadow)
-        pen.text(fitText(subtitle, 136, pen.measure), 246, 20, colors.muted, colors.shadow)
+        if (back) pen.button(BookScreen.BACK_BUTTON, "<")
+        val x = if (back) 226 else 207
+        val name = labels.name(container)
+        val shown = fitText(name, 362 - x, pen.measure)
+        pen.g.fakeItem(labels.icon(container.kind), x, 10)
+        pen.text(shown, x + 20, 10, colors.text, colors.shadow)
+        pen.text(fitText(subtitle, 362 - x, pen.measure), x + 20, 20, colors.muted, colors.shadow)
+        if (shown != name && pen.hovers(Area(x, 9, 382 - x, 20))) pen.tooltip = listOf(Component.literal(name))
         pen.line(206, 31, 176, colors.line)
 
         for (slot in 0 until container.size) drawSlot(pen, slot)
 
         pen.text(labels.seenExactly(container.lastSeen), 208, 149, colors.muted, colors.shadow)
-        pen.text(labels.tr("stashbook.contents.filled", container.slots.size, container.size), 208, 159, colors.muted, colors.shadow)
+        pen.text(labels.filled(container), 208, 159, colors.muted, colors.shadow)
         val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
         pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL)
         pen.laterButton(Area(206, 190, 176, 17), labels.tr("stashbook.action.mark_world"), ButtonStyle.PRIMARY)
     }
+
+    fun clickBack(x: Double, y: Double) = back && BookScreen.BACK_BUTTON.contains(x, y)
 
     fun stack(slot: Int): ItemStack? = stacks[slot]
 
@@ -49,13 +59,13 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
         val x = 213 + slot % 9 * 18
         val y = 36 + slot / 9 * 18
         val entry = slots[slot]
-        val match = entry != null && (entry.item == wanted || entry.packed(wanted) > 0)
+        val match = entry != null && wanted != null && (entry.item == wanted || entry.packed(wanted) > 0)
         pen.skin.slot(pen.g, x, y, highlighted = match)
         if (entry == null) return
         val stack = stacks.getValue(slot)
         pen.g.fakeItem(stack, x + 1, y + 1)
         val count = if (entry.count > 1) entry.count.toString() else ""
-        if (match) {
+        if (match || wanted == null) {
             pen.g.itemDecorations(pen.font, stack, x + 1, y + 1, count)
         } else {
             // Nicht gesuchte Items treten auf 30 % zurück, ihre Menge bleibt lesbar.

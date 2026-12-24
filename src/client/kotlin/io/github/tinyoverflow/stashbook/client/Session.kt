@@ -16,6 +16,12 @@ interface BookHost {
     fun wiped(stash: Stash)
 }
 
+/** Für ein Buch, das nichts speichert. */
+object NoHost : BookHost {
+    override fun changed(stash: Stash) = Unit
+    override fun wiped(stash: Stash) = Unit
+}
+
 /** Der Bestand des Servers, auf dem der Spieler gerade ist. Nur auf dem Render-Thread benutzen. */
 object Session : BookHost {
     private val store = StashStore(FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("servers")) {

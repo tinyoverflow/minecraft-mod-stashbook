@@ -10,6 +10,8 @@ import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.SlotEntry
+import io.github.tinyoverflow.stashbook.core.Stash
+import io.github.tinyoverflow.stashbook.core.StashState
 import io.github.tinyoverflow.stashbook.core.StorageKind
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
@@ -142,7 +144,7 @@ class StoredBookGameTest : FabricClientGameTest {
                 List(27) { SlotEntry(it, ItemKey(ids[(n * 27 + it) % ids.size]), 64) }, Instant.now(),
             )
         }
-        val book = BookScreen(stock, world, BlockPoint(0, 64, 0))
+        val book = BookScreen(Stash(StashState(world.server, stock)), world, BlockPoint(0, 64, 0))
         client.gui.setScreen(book)
         book.search("e")
         val times = listOf("s", "st", "ste", "stei", "stein").map { text ->

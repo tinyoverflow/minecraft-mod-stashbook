@@ -1,7 +1,6 @@
 package io.github.tinyoverflow.stashbook.client.book
 
 import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
-import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.ItemTotal
@@ -17,15 +16,12 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         private set
     var selected: ItemTotal? = null
         private set
-    var groups: List<HitGroup> = emptyList()
-        private set
-    var hit: Hit? = null
-        private set
-
-    private var rows: List<Row> = emptyList()
+    private val places = ContainerList(labels, Area(206, 28, 176, 158), barX = 377, onPanel = true)
+    val groups get() = places.groups
+    val hit get() = places.selected
 
     val leftScroll = ScrollArea(Area(14, 48, 176, 146), barX = 185)
-    val rightScroll = ScrollArea(Area(206, 28, 176, 158), barX = 377)
+    val rightScroll get() = places.scroll
     private val isGrid get() = query.isBlank()
 
     init {
@@ -53,11 +49,7 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
 
     private fun select(total: ItemTotal?) {
         selected = total
-        groups = total?.let { locate(it.item) }.orEmpty()
-        hit = groups.firstOrNull()?.hits?.firstOrNull()
-        rows = buildRows()
-        rightScroll.reset()
-        rightScroll.content = rows.lastOrNull()?.let { it.y + it.height } ?: 0
+        places.show(total?.let { locate(it.item) }.orEmpty())
     }
 
     fun drawLeft(pen: Pen) {
@@ -121,42 +113,17 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         if (shown != name && pen.hovers(Area(206, 9, 176, 18))) pen.tooltip = listOf(Component.literal(name))
         pen.textRight(count, 382, 14, colors.number, colors.shadow)
         pen.skin.listPanel(pen.g, 202, 24, 184, 164)
-        pen.clip(rightScroll.view) { rows.forEach { drawRow(pen, it) } }
-        rightScroll.draw(pen)
+        places.draw(pen) { hit ->
+            // Für alle drei Angaben reicht die Zeile nicht, die Verpackung ist wichtiger als das Datum.
+            val packaging = labels.packaging(hit, total.item)
+            ContainerList.Texts(
+                count = labels.count(hit.count),
+                details = listOfNotNull(labels.place(hit), packaging ?: labels.seen(hit.container.lastSeen)).joinToString(" · "),
+                tooltip = listOfNotNull(packaging?.let { labels.tr("stashbook.packed", it) }, labels.seenExactly(hit.container.lastSeen)),
+            )
+        }
         pen.button(BookScreen.CONTENTS_BUTTON, labels.tr("stashbook.action.contents"), enabled = hit != null)
         pen.laterButton(BookScreen.MARK_BUTTON, labels.tr("stashbook.action.mark"), ButtonStyle.PRIMARY)
-    }
-
-    private fun drawRow(pen: Pen, row: Row) {
-        val view = rightScroll.view
-        val y = view.y + 1 + row.y - rightScroll.offset
-        if (y + row.height <= view.y || y >= view.y + view.h) return
-        val x = view.x
-        val w = view.w - if (rightScroll.scrolls) 9 else 0
-        val colors = pen.skin.list
-        val hit = row.hit
-        if (hit == null) {
-            pen.text(row.title, x + 2, y + 1, colors.heading, colors.shadow)
-            pen.line(x + 2, y + 11, w - 4, colors.line)
-            return
-        }
-        if (hit == this.hit) pen.skin.selection(pen.g, x, y, w, ROW, onList = true)
-        val container = hit.container
-        val name = labels.name(container)
-        val count = labels.count(hit.count)
-        val shown = fitText(name, w - 31 - pen.font.width(count), pen.measure)
-        pen.g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
-        pen.text(shown, x + 23, y + 3, colors.text, colors.shadow)
-        pen.textRight(count, x + w - 4, y + 3, colors.number, colors.shadow)
-        // Für alle drei Angaben reicht die Zeile nicht, die Verpackung ist wichtiger als das Datum.
-        val packaging = selected?.let { labels.packaging(hit, it.item) }
-        val details = listOfNotNull(labels.place(hit), packaging ?: labels.seen(container.lastSeen)).joinToString(" · ")
-        pen.text(fitText(details, w - 27, pen.measure), x + 23, y + 12, colors.muted, colors.shadow)
-        if (pen.hovers(view) && pen.hovers(Area(x, y, w, ROW))) {
-            val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
-            pen.tooltip = listOfNotNull(name, where, packaging?.let { labels.tr("stashbook.packed", it) }, labels.seenExactly(container.lastSeen))
-                .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
-        }
     }
 
     fun clickLeft(x: Double, y: Double): Boolean {
@@ -173,27 +140,7 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         return true
     }
 
-    fun clickRight(x: Double, y: Double): Boolean {
-        if (!rightScroll.view.contains(x, y)) return false
-        val at = (y - rightScroll.view.y - 1 + rightScroll.offset).toInt()
-        hit = rows.firstOrNull { at >= it.y && at < it.y + it.height }?.hit ?: return false
-        return true
-    }
-
-    private class Row(val y: Int, val height: Int, val title: String, val hit: Hit?)
-
-    private fun buildRows(): List<Row> = buildList {
-        var y = 0
-        for (group in groups) {
-            if (y > 0) y += 3
-            add(Row(y, 14, labels.title(group), null))
-            y += 14
-            for (hit in group.hits) {
-                add(Row(y, ROW, "", hit))
-                y += ROW
-            }
-        }
-    }
+    fun clickRight(x: Double, y: Double): Boolean = places.click(x, y) != null
 
     private companion object {
         const val COLUMNS = 9

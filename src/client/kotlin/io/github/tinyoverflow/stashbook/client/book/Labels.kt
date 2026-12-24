@@ -133,6 +133,8 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>) {
     fun seenExactly(at: Instant): String =
         tr("stashbook.seen.exact", seen(at), DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone).format(at))
 
+    fun filled(container: StoredContainer): String = tr("stashbook.contents.filled", container.slots.size, container.size)
+
     fun count(count: Long): String = groupedCount(count, locale)
     fun shortCount(count: Long): String = compactCount(count, locale)
     fun counted(key: String, count: Long): String = tr(if (count == 1L) "$key.one" else "$key.other", count(count))
