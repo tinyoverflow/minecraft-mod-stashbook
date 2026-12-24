@@ -99,14 +99,18 @@ class MarkerGameTest : FabricClientGameTest {
     private fun buttons(context: ClientGameTestContext) {
         open(context, Tab.SEARCH)
         context.click(BookScreen.MARK_BUTTON.centerX, BookScreen.MARK_BUTTON.centerY)
-        context.onClient { check(Marker.marked == id(StorageKind.BARREL) && it.gui.screen() == null) { "Button der Suche" } }
+        context.onClient {
+            check(Marker.marked == id(StorageKind.BARREL) && it.gui.screen() == null) { "Button der Suche" }
+            val box = Marker.boxes(WorldProbe.current!!).single()
+            check(box == AABB(-2.0, FLOOR + 0.0, 0.0, -1.0, FLOOR + 1.0, 1.0).inflate(0.02)) { "Umriss des Fasses: $box" }
+        }
         open(context, Tab.CONTAINERS)
         press(context, row(2))
         context.click(ContentsPage.MARK_BUTTON.centerX, ContentsPage.MARK_BUTTON.centerY)
         context.onClient {
             check(Marker.marked == id(StorageKind.LARGE_CHEST)) { "Neue Markierung ersetzt die alte nicht" }
             val box = Marker.boxes(WorldProbe.current!!).single()
-            check(box == AABB(0.0, FLOOR + 0.0, 4.0, 2.0, FLOOR + 1.0, 5.0).inflate(0.02)) { "Umriss: $box" }
+            check(box == AABB(1 / 16.0, FLOOR + 0.0, 4 + 1 / 16.0, 2 - 1 / 16.0, FLOOR + 14 / 16.0, 5 - 1 / 16.0).inflate(0.02)) { "Umriss: $box" }
         }
         open(context, Tab.CONTAINERS)
         press(context, row(2))

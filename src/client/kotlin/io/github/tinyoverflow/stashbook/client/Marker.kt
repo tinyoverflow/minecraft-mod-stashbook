@@ -7,6 +7,8 @@ import io.github.tinyoverflow.stashbook.core.StorageKind
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
 import net.minecraft.gizmos.GizmoStyle
 import net.minecraft.gizmos.Gizmos
 import net.minecraft.world.phys.AABB
@@ -56,8 +58,15 @@ object Marker {
     /** Beide Hälften einer großen Truhe ergeben einen Umriss. */
     fun boxes(world: WorldKey): List<AABB> {
         val here = current?.second?.filter { it.world == world }.orEmpty()
-        return listOfNotNull(here.map { AABB(it.pos.x.toDouble(), it.pos.y.toDouble(), it.pos.z.toDouble(), it.pos.x + 1.0, it.pos.y + 1.0, it.pos.z + 1.0) }
-            .reduceOrNull(AABB::minmax)?.inflate(MARGIN))
+        return listOfNotNull(here.map(::shape).reduceOrNull(AABB::minmax)?.inflate(MARGIN))
+    }
+
+    /** Umriss des Blocks selbst: ein Fass füllt ihn aus, eine Truhe nicht. Nicht geladene Blöcke haben keine Form. */
+    private fun shape(place: Place): AABB {
+        val pos = BlockPos(place.pos.x, place.pos.y, place.pos.z)
+        val level = Minecraft.getInstance().level
+        val shape = level?.getBlockState(pos)?.getShape(level, pos)
+        return if (shape == null || shape.isEmpty) AABB(pos) else shape.bounds().move(pos)
     }
 
     fun opened(container: StoredContainer) {
