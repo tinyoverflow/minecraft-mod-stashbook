@@ -3,7 +3,6 @@ package io.github.tinyoverflow.stashbook.client.skin
 import io.github.tinyoverflow.stashbook.client.StashbookClient
 import net.minecraft.server.packs.repository.PackSource
 import net.minecraft.server.packs.resources.ResourceManager
-import java.io.IOException
 
 enum class Design { LIGHT, DARK, PACK }
 
@@ -32,7 +31,8 @@ object Skins {
         }
         pack = try {
             PackSkin(manager)
-        } catch (e: IOException) {
+        } catch (e: Exception) {
+            // Auch ungültige Metadaten: Eine Ausnahme beim Neuladen ließe Minecraft alle Packs abwählen.
             StashbookClient.LOGGER.warn("GUI-Texturen des Resource Packs sind nicht lesbar, das helle Buch springt ein", e)
             null
         }
