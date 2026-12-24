@@ -15,6 +15,15 @@ loom {
     }
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "stashbook-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
 fun prop(name: String) = providers.gradleProperty(name).get()
 
 dependencies {

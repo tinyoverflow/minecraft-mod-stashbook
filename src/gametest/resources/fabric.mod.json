@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "stashbook-gametest",
+  "version": "1.0.0",
+  "name": "Stashbook GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.WorldProbeGameTest" }
+    ]
+  },
+  "depends": { "stashbook": "*" }
+}

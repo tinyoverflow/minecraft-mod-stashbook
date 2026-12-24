@@ -1,1 +1,4 @@
-{}
+{
+  "stashbook.diagnose.saved": "Welt „%s“ für die Diagnose notiert.",
+  "stashbook.diagnose.failed": "Die Welt konnte nicht notiert werden. Details stehen im Log."
+}
