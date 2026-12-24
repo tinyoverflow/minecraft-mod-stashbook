@@ -80,6 +80,7 @@ modrinth {
     uploadFile.set(tasks.jar)
     gameVersions.add(prop("minecraft_version"))
     loaders.add("fabric")
+    environment = "client_only"
     // Was nach der Marke steht, betrifft nur Entwickler.
     syncBodyFrom = provider { file("README.md").readText().substringBefore("<!-- modrinth:end -->").trim() }
     // Probelauf ohne Hochladen: ./gradlew modrinth -PmodrinthDebug
