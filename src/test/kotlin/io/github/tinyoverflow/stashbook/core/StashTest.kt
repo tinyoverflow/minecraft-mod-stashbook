@@ -116,6 +116,12 @@ class StashTest {
         assertNotNull(again.find(at(99), StorageKind.ENDER_CHEST))
     }
 
+    @Test fun `Behaelter an Orten zaehlen einmal`() {
+        stash.track(capture(at(0), 1, StorageKind.LARGE_CHEST, half = 1))
+        stash.track(capture(at(5), 1))
+        assertEquals(2, stash.countAt(setOf(at(0), at(1), at(5), at(9))))
+    }
+
     // Unterserver
 
     @Test fun `RESPAWN bleibt in der Gruppe LOGIN beginnt eine neue`() {

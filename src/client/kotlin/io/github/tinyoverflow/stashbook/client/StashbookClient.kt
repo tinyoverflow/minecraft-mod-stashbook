@@ -39,6 +39,7 @@ object StashbookClient : ClientModInitializer {
         registerOpenKey()
         registerDiagnosis()
         ContainerWatch.register()
+        PresenceCheck.register()
         ClientLifecycleEvents.CLIENT_STOPPING.register { Session.flush() }
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), ResourceManagerReloadListener(Skins::reload))

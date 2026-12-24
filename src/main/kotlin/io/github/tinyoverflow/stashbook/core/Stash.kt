@@ -89,6 +89,9 @@ class Stash(initial: StashState) {
         }
     }
 
+    /** Zahl der erfassten Behälter an diesen Orten. */
+    fun countAt(places: Set<Place>): Int = containers.values.count { container -> container.places.any { it in places } }
+
     /**
      * Der Spieler hat [world] betreten. [levels] ist die Weltenliste des Servers.
      * Löscht abgelaufene Vorgänger der Welt und gibt sie zurück.

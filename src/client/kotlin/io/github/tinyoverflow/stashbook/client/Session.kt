@@ -20,6 +20,7 @@ object Session {
 
     fun arrive(world: WorldKey, arrival: Arrival, levels: List<String>) {
         val current = stash?.takeIf { server == world.server } ?: load(world.server)
+        PresenceCheck.reset()
         val expired = current.arrive(world, arrival, levels)
         if (expired.isNotEmpty()) StashbookClient.LOGGER.info("Abgelaufene Welten gelöscht: {}", expired.map { it.dimension })
         changed(current)

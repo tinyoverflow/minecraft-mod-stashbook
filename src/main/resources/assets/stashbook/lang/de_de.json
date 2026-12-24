@@ -37,6 +37,7 @@
   "stashbook.settings.auto.hint": "Merkt sich jede Truhe, sobald du sie öffnest. Von Hand entfernte bleiben ausgenommen.",
   "stashbook.bookmark.add": "Im Stashbook merken",
   "stashbook.bookmark.remove": "Aus dem Stashbook entfernen",
+  "stashbook.wrong_world": "Hier fehlen alle gemerkten Behälter. Vielleicht ist das eine andere Welt. Es wurde nichts entfernt.",
   "stashbook.later": "Kommt in einer späteren Version",
   "stashbook.settings.design": "Design",
   "stashbook.settings.design.light": "Buch hell",
