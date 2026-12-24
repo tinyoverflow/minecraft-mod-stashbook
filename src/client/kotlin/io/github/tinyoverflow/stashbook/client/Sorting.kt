@@ -31,7 +31,8 @@ object Sorting {
     const val DEFAULT_RANGE = 64
 
     private const val RECHECK_TICKS = 20
-    val STYLE: GizmoStyle = style(0x4fd8f0)
+    // Grün kommt in der Abstufung nach Menge nicht vor, sonst sähe das Ziel aus wie „enthält wenig“.
+    val STYLE: GizmoStyle = style(0x4be36a)
 
     // Wenig, mittel, viel. Violett statt Gelb in der Mitte, Gold gehört der Markierung aus dem Buch.
     private const val LITTLE = 0x2f80ff
