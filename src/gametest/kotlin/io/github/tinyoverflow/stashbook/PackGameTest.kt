@@ -23,7 +23,9 @@ class PackGameTest : FabricClientGameTest {
         packs.forEach { it.copyTo(folder.resolve(it.name), overwrite = true) }
 
         context.useGerman()
-        context.worldBuilder().create().use {
+        context.worldBuilder().create().use { game ->
+            context.platform(game)
+            context.place(game, 2, 0, "minecraft:chest")
             context.window(1680, 944, 4)
             val before = context.computeOnClient<List<String>, RuntimeException> { it.resourcePackRepository.selectedIds.toList() }
             for (pack in packs) {
@@ -34,6 +36,11 @@ class PackGameTest : FabricClientGameTest {
                     Skins.design = design
                     context.designShots("pack-$name-${design.name.lowercase()}")
                 }
+                context.closeScreen()
+                context.openAt(2, 0)
+                context.input.setCursorPos(1.0, 1.0)
+                context.takeScreenshot("pack-$name-bookmark")
+                context.closeContainer()
                 context.onClient { check(Skins.active() is PackSkin) { "${pack.name}: Pack-Design nicht aktiv" } }
             }
             context.select(before)

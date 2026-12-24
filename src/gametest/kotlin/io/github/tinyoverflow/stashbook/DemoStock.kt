@@ -1,4 +1,4 @@
-package io.github.tinyoverflow.stashbook.client
+package io.github.tinyoverflow.stashbook
 
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
@@ -11,7 +11,7 @@ import io.github.tinyoverflow.stashbook.core.cleanName
 import java.time.Duration
 import java.time.Instant
 
-/** Beispielbestand aus den Mockups, bis das Erfassen echter Behälter dazukommt. */
+/** Beispielbestand aus den Mockups für Screenshots und Suchtests. */
 object DemoStock {
     fun containers(world: WorldKey, player: BlockPoint): List<StoredContainer> {
         val far = world.copy(dimension = if (world.dimension == NETHER) "minecraft:overworld" else NETHER)

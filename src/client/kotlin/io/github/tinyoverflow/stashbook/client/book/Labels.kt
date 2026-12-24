@@ -1,8 +1,12 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.ItemData
+import io.github.tinyoverflow.stashbook.client.ItemTraits
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
+import io.github.tinyoverflow.stashbook.core.SlotEntry
+import io.github.tinyoverflow.stashbook.core.StackData
 import io.github.tinyoverflow.stashbook.core.StorageKind
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
@@ -11,11 +15,15 @@ import io.github.tinyoverflow.stashbook.core.compactCount
 import io.github.tinyoverflow.stashbook.core.daysAgo
 import io.github.tinyoverflow.stashbook.core.groupedCount
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.enchantment.Enchantment
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -23,17 +31,51 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** Übersetzt Kerndaten in Texte und Symbole der Spielsprache. */
-class Labels(client: Minecraft) {
+class Labels(private val client: Minecraft, stock: List<StoredContainer>) {
     private val locale: Locale = Locale.forLanguageTag(client.languageManager.selected.replace('_', '-'))
     private val zone: ZoneId = ZoneId.systemDefault()
     private val stacks = HashMap<ItemKey, ItemStack>()
     private val names = HashMap<ItemKey, String>()
 
-    fun stack(item: ItemKey): ItemStack = stacks.getOrPut(item) {
-        ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item.id)))
+    /** Zu jedem Item mit Merkmalen ein gespeichertes Beispiel, bei verpackten die Verpackung. */
+    private val samples: Map<ItemKey, StackData> by lazy {
+        val found = HashMap<ItemKey, StackData>()
+        for (container in stock) for (entry in container.slots) {
+            val data = entry.data ?: continue
+            if (entry.item.variant.isNotEmpty()) found.putIfAbsent(entry.item, data)
+            for (inner in entry.contents) if (inner.item.variant.isNotEmpty()) found.putIfAbsent(inner.item, data)
+        }
+        found
     }
 
-    fun name(item: ItemKey): String = names.getOrPut(item) { cleanName(stack(item).hoverName.string) ?: item.id }
+    fun stack(item: ItemKey): ItemStack = stacks.getOrPut(item) {
+        samples[item]?.let(::decode)?.let { find(it, item) } ?: plain(item)
+    }
+
+    /** Das Item genau so, wie es im Behälter lag. */
+    fun stack(entry: SlotEntry): ItemStack = entry.data?.let(::decode) ?: plain(entry.item)
+
+    private fun plain(item: ItemKey) = ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item.id)))
+
+    private fun decode(data: StackData): ItemStack? = client.level?.let { ItemData.decode(data, it.registryAccess()) }
+
+    private fun find(stack: ItemStack, item: ItemKey): ItemStack? {
+        if (ItemTraits.key(stack) == item) return stack
+        return ItemTraits.packed(stack).firstNotNullOfOrNull { find(it.create(), item) }
+    }
+
+    fun name(item: ItemKey): String = names.getOrPut(item) {
+        val stack = stack(item)
+        if (stack.isEmpty) return@getOrPut item.id
+        val name = cleanName(stack.hoverName.string) ?: item.id
+        val stored = stack.get(DataComponents.STORED_ENCHANTMENTS)?.entrySet().orEmpty()
+        if (stored.isEmpty()) name
+        else name + ": " + stored.map { Enchantment.getFullname(it.key, it.intValue).string }.sorted().joinToString()
+    }
+
+    /** Tooltip wie im Inventar. Items von entfernten Mods zeigen nur ihre ID. */
+    fun tooltip(stack: ItemStack, item: ItemKey): List<Component> =
+        if (stack.isEmpty) listOf(Component.literal(item.id)) else Screen.getTooltipFromItem(client, stack)
 
     fun icon(kind: StorageKind): ItemStack = when (kind) {
         StorageKind.CHEST, StorageKind.LARGE_CHEST -> CHEST
@@ -75,11 +117,11 @@ class Labels(client: Minecraft) {
 
     fun coordinates(hit: Hit): String? = hit.place?.pos?.let { "${it.x}, ${it.y}, ${it.z}" }
 
-    /** Nennt die Verpackung, wenn das Item nur in einer steckt: „in Shulker-Kiste“. */
+    /** Name der Verpackung, wenn das Item nur in einer steckt. */
     fun packaging(hit: Hit, item: ItemKey): String? {
         if (!hit.packed) return null
         val entry = hit.container.slots.firstOrNull { it.packed(item) > 0 } ?: return null
-        return tr("stashbook.packed", name(entry.item))
+        return name(entry.item)
     }
 
     fun seen(at: Instant): String = when (val days = daysAgo(at, Instant.now(), zone)) {

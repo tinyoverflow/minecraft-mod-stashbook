@@ -1,7 +1,6 @@
 package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
-import io.github.tinyoverflow.stashbook.client.DemoStock
 import io.github.tinyoverflow.stashbook.client.StashbookClient
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.core.BlockPoint

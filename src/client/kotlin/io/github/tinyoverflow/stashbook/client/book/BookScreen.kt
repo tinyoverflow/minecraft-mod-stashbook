@@ -3,12 +3,14 @@ package io.github.tinyoverflow.stashbook.client.book
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.BlockPoint
+import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
 import io.github.tinyoverflow.stashbook.core.bookScale
 import io.github.tinyoverflow.stashbook.core.locate
 import io.github.tinyoverflow.stashbook.core.matching
 import io.github.tinyoverflow.stashbook.core.totals
+import io.github.tinyoverflow.stashbook.core.wrapText
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
@@ -26,11 +28,15 @@ import java.util.Optional
  * Das aufgeschlagene Buch. Alle Seiten rechnen in Buchkoordinaten mit dem Ursprung oben links am Einband.
  * Auf kleinen Bildschirmen wird es verkleinert, Maus und Zeichnung nutzen dieselbe Umrechnung.
  */
-class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoint) :
-    Screen(Component.translatable("stashbook.title")) {
+class BookScreen(
+    private var stock: List<StoredContainer>,
+    private val world: WorldKey,
+    player: BlockPoint,
+    private val onRemove: (StoredContainer) -> Unit = {},
+) : Screen(Component.translatable("stashbook.title")) {
 
-    private val labels = Labels(Minecraft.getInstance())
-    private val all = totals(stock, world.server)
+    private val labels = Labels(Minecraft.getInstance(), stock)
+    private var all = totals(stock, world.server)
     private val search = SearchPage(labels, all) { locate(stock, it, world, player) }
     private var contents: ContentsPage? = null
     private val settings = SettingsPage(labels)
@@ -41,11 +47,14 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
     private var originX = 0f
     private var originY = 0f
 
+    val isEmpty get() = all.isEmpty()
     val query get() = search.query
     val results get() = search.results
     val selected get() = search.selected?.item
     val groups get() = search.groups
     val opened: StoredContainer? get() = contents?.container
+    fun openedStack(slot: Int): ItemStack? = contents?.stack(slot)
+    fun nameOf(item: ItemKey): String = labels.name(item)
     val leftScroll get() = search.leftScroll
     val rightScroll get() = search.rightScroll
 
@@ -85,8 +94,20 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
 
     private fun onQuery(text: String) {
         if (text == search.query) return
+        search(text)
+    }
+
+    fun search(text: String) {
         contents = null
         search.search(text, all.matching(text, labels::name))
+    }
+
+    private fun remove(container: StoredContainer) {
+        onRemove(container)
+        stock = stock - container
+        all = totals(stock, world.server)
+        contents = null
+        search.refresh(all.matching(search.query, labels::name))
     }
 
     fun toScreen(x: Double, y: Double): Pair<Double, Double> = originX + x * scale to originY + y * scale
@@ -106,11 +127,19 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
             settings.draw(pen)
         } else {
             drawSearchField(pen, delta)
-            search.drawLeft(pen)
+            if (isEmpty) drawEmptyHint(pen) else search.drawLeft(pen)
             contents?.draw(pen) ?: search.drawRight(pen)
         }
         pose.popMatrix()
         pen.tooltip?.let { g.setTooltipForNextFrame(font, it, Optional.empty(), mouseX, mouseY) }
+    }
+
+    private fun drawEmptyHint(pen: Pen) {
+        val colors = pen.skin.page
+        pen.textCenter(labels.tr("stashbook.empty.title"), 102, 80, colors.heading, colors.shadow)
+        wrapText(labels.tr("stashbook.empty.hint"), 160, pen.measure, maxLines = 5).forEachIndexed { i, line ->
+            pen.textCenter(line, 102, 96 + i * 10, colors.muted, colors.shadow)
+        }
     }
 
     private fun drawTabs(pen: Pen) {
@@ -169,7 +198,11 @@ class BookScreen(stock: List<StoredContainer>, world: WorldKey, player: BlockPoi
             contents = null
             return true
         }
-        if (contents != null) {
+        contents?.let { page ->
+            if (page.clickRemove(x, y)) {
+                if (page.removeConfirmed) remove(page.container)
+                return true
+            }
             if (!BACK_BUTTON.contains(x, y)) return false
             contents = null
             return true

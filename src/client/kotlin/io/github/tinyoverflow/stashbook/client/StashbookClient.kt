@@ -61,7 +61,12 @@ object StashbookClient : ClientModInitializer {
         val player = client.player ?: return
         val world = WorldProbe.current ?: return
         val position = player.blockPosition().let { BlockPoint(it.x, it.y, it.z) }
-        client.gui.setScreen(BookScreen(DemoStock.containers(world, position), world, position))
+        val stash = Session.stash ?: return
+        val screen = BookScreen(stash.state.containers, world, position) { container ->
+            stash.untrack(container.id)
+            Session.changed(stash)
+        }
+        client.gui.setScreen(screen)
     }
 
     private fun registerDiagnosis() {

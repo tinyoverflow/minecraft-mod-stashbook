@@ -10,7 +10,7 @@ import io.github.tinyoverflow.stashbook.core.wrapText
 import net.minecraft.network.chat.Component
 
 /** Links der Bestand als Raster oder Trefferliste, rechts die Fundorte des gewählten Items. */
-class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, private val locate: (ItemKey) -> List<HitGroup>) {
+class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val locate: (ItemKey) -> List<HitGroup>) {
     var query = ""
         private set
     var results = all
@@ -21,6 +21,8 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         private set
     var hit: Hit? = null
         private set
+
+    private var rows: List<Row> = emptyList()
 
     val leftScroll = ScrollArea(Area(14, 48, 176, 146), barX = 185)
     val rightScroll = ScrollArea(Area(206, 28, 176, 158), barX = 377)
@@ -35,6 +37,13 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         show(matching)
     }
 
+    /** Neuer Bestand bei gleicher Suche. Die Auswahl bleibt, wenn es sie noch gibt. */
+    fun refresh(matching: List<ItemTotal>) {
+        val item = selected?.item
+        show(matching)
+        matching.firstOrNull { it.item == item }?.let(::select)
+    }
+
     private fun show(matching: List<ItemTotal>) {
         results = matching
         leftScroll.reset()
@@ -46,8 +55,9 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         selected = total
         groups = total?.let { locate(it.item) }.orEmpty()
         hit = groups.firstOrNull()?.hits?.firstOrNull()
+        rows = buildRows()
         rightScroll.reset()
-        rightScroll.content = rows().lastOrNull()?.let { it.y + it.height } ?: 0
+        rightScroll.content = rows.lastOrNull()?.let { it.y + it.height } ?: 0
     }
 
     fun drawLeft(pen: Pen) {
@@ -111,7 +121,7 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         if (shown != name && pen.hovers(Area(206, 9, 176, 18))) pen.tooltip = listOf(Component.literal(name))
         pen.textRight(count, 382, 14, colors.number, colors.shadow)
         pen.skin.listPanel(pen.g, 202, 24, 184, 164)
-        pen.clip(rightScroll.view) { rows().forEach { drawRow(pen, it) } }
+        pen.clip(rightScroll.view) { rows.forEach { drawRow(pen, it) } }
         rightScroll.draw(pen)
         pen.button(BookScreen.CONTENTS_BUTTON, labels.tr("stashbook.action.contents"), enabled = hit != null)
         pen.laterButton(BookScreen.MARK_BUTTON, labels.tr("stashbook.action.mark"), ButtonStyle.PRIMARY)
@@ -138,11 +148,14 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
         pen.g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
         pen.text(shown, x + 23, y + 3, colors.text, colors.shadow)
         pen.textRight(count, x + w - 4, y + 3, colors.number, colors.shadow)
-        val details = listOfNotNull(selected?.let { labels.packaging(hit, it.item) }, labels.place(hit), labels.seen(container.lastSeen)).joinToString(" · ")
+        // Für alle drei Angaben reicht die Zeile nicht, die Verpackung ist wichtiger als das Datum.
+        val packaging = selected?.let { labels.packaging(hit, it.item) }
+        val details = listOfNotNull(labels.place(hit), packaging ?: labels.seen(container.lastSeen)).joinToString(" · ")
         pen.text(fitText(details, w - 27, pen.measure), x + 23, y + 12, colors.muted, colors.shadow)
         if (pen.hovers(view) && pen.hovers(Area(x, y, w, ROW))) {
             val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
-            pen.tooltip = listOf(Component.literal(name), Component.literal(where).withColor(0xaaaaaa))
+            pen.tooltip = listOfNotNull(name, where, packaging?.let { labels.tr("stashbook.packed", it) }, labels.seenExactly(container.lastSeen))
+                .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
         }
     }
 
@@ -163,13 +176,13 @@ class SearchPage(private val labels: Labels, private val all: List<ItemTotal>, p
     fun clickRight(x: Double, y: Double): Boolean {
         if (!rightScroll.view.contains(x, y)) return false
         val at = (y - rightScroll.view.y - 1 + rightScroll.offset).toInt()
-        hit = rows().firstOrNull { at >= it.y && at < it.y + it.height }?.hit ?: return false
+        hit = rows.firstOrNull { at >= it.y && at < it.y + it.height }?.hit ?: return false
         return true
     }
 
     private class Row(val y: Int, val height: Int, val title: String, val hit: Hit?)
 
-    private fun rows(): List<Row> = buildList {
+    private fun buildRows(): List<Row> = buildList {
         var y = 0
         for (group in groups) {
             if (y > 0) y += 3
