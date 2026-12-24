@@ -1,0 +1,73 @@
+# Stashbook
+
+**Which chest did I put that in?** Stashbook remembers what is inside your storage containers and lets you search all of them from anywhere, in a book that looks like it belongs in Minecraft.
+
+It runs entirely on your client. The server needs nothing installed, so it works in singleplayer, on vanilla servers and on large networks alike.
+
+## How it works
+
+1. Open a chest and click the **bookmark** to its right. Stashbook now remembers this container.
+2. Press **B** to open the book.
+3. Type what you are looking for. The left page lists the matching items, the right page the containers they are in, nearest first.
+4. Double-click a container to highlight it in the world, even through walls. The highlight disappears once you open it.
+
+Prefer not to click bookmarks? Turn on **automatic tracking** in the settings and every container you open is remembered.
+
+## Features
+
+- **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too.
+- **Browse by category:** your items sorted into the groups of the creative inventory.
+- **All your containers:** see every container with its name, contents and distance.
+- **Statistics:** what you have the most and the least of, how many slots are used, and more.
+- **Highlighting:** the outline fits the actual container and also works with Iris shaders.
+- **Several worlds per server:** Stashbook tells the worlds of a server network apart as far as the client can see a difference. You can give each one its own name.
+- **Cleans up after itself:** containers you break, or that turn out to be gone, are removed from the book.
+- **Three looks:** light book, dark book, or the textures of your resource pack.
+- **Languages:** English and German.
+
+## Good to know
+
+- Minecraft only tells your client what is in a container **while you have it open**. If other players or hoppers change it, the book shows the new contents the next time you look inside.
+- Removing an entry from the book never touches the container in the world.
+
+## Requirements
+
+- Minecraft 26.3 with [Fabric Loader](https://fabricmc.net/use/)
+- [Fabric API](https://modrinth.com/mod/fabric-api)
+- [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
+
+The key can be changed in Minecraft's own controls menu. All other settings are on the last tab of the book.
+
+## Your data
+
+Everything stays on your computer. Stashbook sends nothing to anyone. Your containers are saved in the `stashbook` folder of your game directory and can be deleted from within the book.
+
+<!-- modrinth:end -->
+
+## Building
+
+You need JDK 25.
+
+```sh
+./gradlew build                 # jar in build/libs
+./gradlew runClientGameTest     # tests in a real client, needs a display
+```
+
+## Releasing
+
+1. Set `version` in `gradle.properties` and add a section for it to `CHANGELOG.md`.
+2. Commit, then tag the commit and push the tag:
+
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+GitHub Actions builds the jar, uploads it to Modrinth and updates the description there with this README, up to the "Building" section.
+
+This needs two entries in the GitHub repository under *Settings → Secrets and variables → Actions*:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `MODRINTH_PROJECT_ID` | ID of the Modrinth project |
+| Secret | `MODRINTH_TOKEN` | Modrinth token with the scopes *Create versions* and *Write projects* |
