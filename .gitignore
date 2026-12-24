@@ -4,6 +4,7 @@
 .gradle/
 .kotlin/
 build/
+bin/
 run/
 docs/superpowers/
 .idea/
