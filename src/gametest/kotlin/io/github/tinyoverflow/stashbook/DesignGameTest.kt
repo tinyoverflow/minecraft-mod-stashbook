@@ -1,10 +1,12 @@
 package io.github.tinyoverflow.stashbook
 
+import com.mojang.blaze3d.platform.InputConstants
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.PackSkin
 import io.github.tinyoverflow.stashbook.client.skin.PaperSkin
 import io.github.tinyoverflow.stashbook.client.skin.Skins
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.network.chat.Component
@@ -14,6 +16,7 @@ import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.repository.PackSource
 import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.server.packs.resources.ResourceMetadata
 import java.util.Optional
 
 /** Prüft Designwahl, Wechsel der Resource Packs bei offenem Buch und den Schutz vor Server-Packs. */
@@ -26,6 +29,9 @@ class DesignGameTest : FabricClientGameTest {
             screenshots(context)
             survivesReload(context)
             ignoresServerPack(context)
+            survivesBrokenPack(context)
+            settingsIgnoreTyping(context)
+            commandsStayLocal(context)
         }
         Skins.design = Design.LIGHT
     }
@@ -88,6 +94,40 @@ class DesignGameTest : FabricClientGameTest {
         context.onClient {
             Skins.reload(it.resourceManager)
             check(!Skins.serverOverride && Skins.active() is PackSkin) { "Schutz bleibt nach dem Verlassen aktiv" }
+        }
+    }
+
+    /** Eine Ausnahme hier ließe Minecraft alle Resource Packs abwählen. */
+    private fun survivesBrokenPack(context: ClientGameTestContext) {
+        context.onClient { client ->
+            val real = client.resourceManager
+            Skins.reload(object : ResourceManager by real {
+                override fun getResource(id: Identifier): Optional<Resource> = real.getResource(id).map { resource ->
+                    if (id.path != "textures/gui/sprites/popup/background.png") return@map resource
+                    Resource(resource.source(), { resource.open() }, { ResourceMetadata.fromJsonStream("{ kaputt".byteInputStream()) })
+                }
+            })
+            check(Skins.active() is PaperSkin) { "Kaputtes Pack wird benutzt" }
+            Skins.reload(real)
+            check(Skins.active() is PackSkin) { "Pack-Design kommt nicht zurück" }
+        }
+    }
+
+    private fun settingsIgnoreTyping(context: ClientGameTestContext) {
+        context.openBook()
+        context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
+        context.input.pressKey(InputConstants.KEY_TAB)
+        context.input.typeChars("quarz")
+        context.waitTick()
+        context.book { check(it.query.isEmpty()) { "Verdecktes Suchfeld nimmt Eingaben an: '${it.query}'" } }
+    }
+
+    /** Befehle ohne eigene Ausführung reicht Fabric an den Server weiter. */
+    private fun commandsStayLocal(context: ClientGameTestContext) {
+        context.onClient {
+            val stashbook = checkNotNull(ClientCommands.getActiveDispatcher()).root.getChild("stashbook")
+            check(stashbook.command != null) { "/stashbook geht an den Server" }
+            check(stashbook.getChild("world").command != null) { "/stashbook world geht an den Server" }
         }
     }
 
