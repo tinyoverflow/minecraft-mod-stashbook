@@ -75,6 +75,23 @@ class SortingTest {
         assertEquals("lager", near(mixed, container("lager", overworld, 9, stacks(5))))
     }
 
+    private fun many(vararg stock: StoredContainer) = storageFor(stock.toList(), stone, 64, overworld, BlockPoint(0, 64, 0), 64, all = true)
+
+    @Test fun `alle Kisten nach Menge, ohne volle und ohne ferne`() {
+        val found = assertIs<SortTarget.Many>(many(
+            container("rest", overworld, 2, stacks(1, each = 16)), container("lager", overworld, 30, stacks(2)),
+            container("voll", overworld, 3, stacks(27)), container("weit", overworld, 90, stacks(20)), container("nah", overworld, 5, stacks(2)),
+        ))
+        assertEquals(listOf("nah", "lager", "rest"), found.hits.map { it.container.id })
+        assertEquals(listOf(1f, 1f, 0.125f), found.hits.map(found::share))
+    }
+
+    @Test fun `alle Kisten ohne Treffer in Reichweite nennt den Grund`() {
+        assertIs<SortTarget.Far>(many(container("weit", overworld, 90, stacks(1))))
+        assertEquals(SortTarget.Full, many(container("voll", overworld, 3, stacks(27))))
+        assertEquals(SortTarget.None, many())
+    }
+
     @Test fun `andere Server und fremde Items zaehlen nicht`() {
         assertEquals(SortTarget.None, target(container("f", foreign, 1, stacks(1)), container("d", overworld, 1, stacks(1, dirt))))
     }

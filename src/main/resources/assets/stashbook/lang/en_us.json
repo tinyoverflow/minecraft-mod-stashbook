@@ -98,7 +98,13 @@
   "stashbook.sort.only": "Only in: %s",
   "stashbook.sort.full": "All matching containers are full",
   "stashbook.sort.none": "No container for this item yet",
-  "stashbook.settings.range": "Sorting range: %s",
   "stashbook.settings.range.unlimited": "unlimited",
-  "stashbook.settings.range.hint": "%s turns sorting on and off. The container the item in your hand belongs to is then highlighted, up to this distance."
+  "stashbook.sort.many": "%s containers · most: %s",
+  "stashbook.settings.sort": "Sorting shows: %s",
+  "stashbook.settings.sort.best": "best",
+  "stashbook.settings.sort.best.hint": "%s shows the container the item in your hand belongs to.",
+  "stashbook.settings.sort.all": "all",
+  "stashbook.settings.sort.all.hint": "%s shows all matching containers. Blue holds little, red the most.",
+  "stashbook.settings.range": "Range: %s",
+  "stashbook.settings.range.hint": "How far away a container may be when sorting."
 }

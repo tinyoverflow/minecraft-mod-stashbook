@@ -41,6 +41,7 @@ class SortingGameTest : FabricClientGameTest {
 
             followsHand(context)
             appearance(context, game)
+            allGraded(context, game)
             nextWhenFull(context, game)
             pointing(context)
             range(context)
@@ -68,7 +69,7 @@ class SortingGameTest : FabricClientGameTest {
 
     private fun expect(context: ClientGameTestContext, id: String?, what: String) = context.onClient {
         check(near() == id) { "$what: ${Sorting.target}" }
-        check(Sorting.boxes(WorldProbe.current!!).size == if (id == null) 0 else 1) { "$what: Umriss" }
+        check(Sorting.outlines(WorldProbe.current!!).size == if (id == null) 0 else 1) { "$what: Umriss" }
     }
 
     private fun followsHand(context: ClientGameTestContext) {
@@ -96,6 +97,35 @@ class SortingGameTest : FabricClientGameTest {
         context.takeScreenshot("sorting-wall")
         game.server.runCommand("fill -1 $FLOOR 2 2 ${FLOOR + 1} 2 minecraft:air")
         context.waitTicks(3)
+    }
+
+    /** Rest blau, Lager rot, ein halb so großes Lager dazwischen. Das volle Fass bleibt ohne Umriss. */
+    private fun allGraded(context: ClientGameTestContext, game: TestSingleplayerContext) {
+        context.place(game, -3, 4, "minecraft:barrel{Items:[${stacks("stone", 26)}]}")
+        context.place(game, 3, 3, "minecraft:barrel{Items:[${stacks("stone", 27)}]}")
+        for ((x, z) in listOf(-3 to 4, 3 to 3)) {
+            context.openAt(x, z)
+            context.onClient { ContainerWatch.toggle(checkNotNull(ContainerWatch.active)) }
+            context.closeContainer()
+        }
+        context.onClient { Settings.sortAll = true; Sorting.stockChanged() }
+        select(context, 1)
+        select(context, 0)
+        context.onClient {
+            val found = (Sorting.target as SortTarget.Many).hits.map { it.container.id }
+            check(found == listOf(id(0, 4), id(-3, 4), id(-2, 0))) { "Alle Kisten: $found" }
+            check(Sorting.outlines(WorldProbe.current!!).map { it.second.stroke() }.distinct().size == 3) { "Farben unterscheiden sich nicht" }
+            it.player!!.yRot = 45f; it.player!!.xRot = 30f
+        }
+        context.waitTicks(3)
+        context.takeScreenshot("sorting-all")
+        context.onClient { Settings.sortAll = false; it.player!!.yRot = 0f }
+        for ((x, z) in listOf(-3 to 4, 3 to 3)) {
+            context.onClient { Session.stash!!.untrack(id(x, z)); Sorting.stockChanged() }
+            context.place(game, x, z, "minecraft:air")
+        }
+        context.waitTicks(3)
+        expect(context, id(0, 4), "Wieder nur die beste")
     }
 
     /** Die vier Steine füllen das Lager. Danach ist der Rest dran, dann ist auch er voll. */
@@ -168,7 +198,7 @@ class SortingGameTest : FabricClientGameTest {
     }
 
     private fun ends(context: ClientGameTestContext) {
-        context.onClient { Session.stash!!.untrack(id(2, 0)); check(Sorting.boxes(WorldProbe.current!!).isEmpty()) { "Entfernter Behälter umrandet" } }
+        context.onClient { Session.stash!!.untrack(id(2, 0)); check(Sorting.outlines(WorldProbe.current!!).isEmpty()) { "Entfernter Behälter umrandet" } }
         press(context)
         expect(context, null, "Ausgeschaltet")
     }

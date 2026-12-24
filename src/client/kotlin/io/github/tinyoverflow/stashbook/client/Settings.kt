@@ -22,6 +22,9 @@ object Settings {
     /** Reichweite des Einsortier-Modus in Blöcken, `null` ist unbegrenzt. */
     var sortRange: Int? = Sorting.DEFAULT_RANGE
 
+    /** Einsortieren zeigt alle passenden Behälter statt nur den besten. */
+    var sortAll = false
+
     fun load() {
         reset()
         if (!Files.exists(file)) return
@@ -30,6 +33,7 @@ object Settings {
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
             json.get("showBookmark")?.let { showBookmark = it.asBoolean }
             json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
+            json.get("sortAll")?.let { sortAll = it.asBoolean }
             // 0 steht für unbegrenzt.
             json.get("sortRange")?.asInt?.let { range -> sortRange = if (range == 0) null else range.takeIf { it in Sorting.RANGES } ?: Sorting.DEFAULT_RANGE }
             json.get("design")?.let { name -> Design.entries.firstOrNull { it.name == name.asString }?.let { design = it } }
@@ -46,6 +50,7 @@ object Settings {
         markThroughWalls = true
         design = Design.LIGHT
         sortRange = Sorting.DEFAULT_RANGE
+        sortAll = false
     }
 
     private fun keepBroken() = try {
@@ -59,6 +64,7 @@ object Settings {
         json.addProperty("autoTrack", autoTrack)
         json.addProperty("showBookmark", showBookmark)
         json.addProperty("markThroughWalls", markThroughWalls)
+        json.addProperty("sortAll", sortAll)
         json.addProperty("sortRange", sortRange ?: 0)
         json.addProperty("design", design.name)
         try {

@@ -47,9 +47,9 @@ object Marker {
         for ((box, style) in outlines(world)) Gizmos.cuboid(box, style)
     }
 
-    /** Alle Umrisse in der Welt, auch der des Einsortier-Modus. */
+    /** Alle Umrisse in der Welt, auch die des Einsortier-Modus. */
     fun outlines(world: WorldKey): List<Pair<AABB, GizmoStyle>> =
-        boxes(world).map { it to STYLE } + Sorting.boxes(world).map { it to Sorting.STYLE }
+        boxes(world).map { it to STYLE } + Sorting.outlines(world)
 
     /** Markiert den Behälter oder hebt seine Markierung auf. `true`, wenn er danach markiert ist. */
     fun toggle(stash: Stash, hit: Hit): Boolean {

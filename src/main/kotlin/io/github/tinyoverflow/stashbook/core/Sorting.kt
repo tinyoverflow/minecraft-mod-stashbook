@@ -4,6 +4,12 @@ package io.github.tinyoverflow.stashbook.core
 sealed interface SortTarget {
     data class Near(val hit: Hit) : SortTarget
 
+    /** Alle Behälter in Reichweite mit Platz, auch solche mit Resten. Die größte Menge steht vorn. */
+    data class Many(val hits: List<Hit>) : SortTarget {
+        /** Anteil an der größten Menge, größer als 0 und höchstens 1. */
+        fun share(hit: Hit): Float = hit.count.toFloat() / hits.first().count
+    }
+
     /** In dieser Welt, aber außer Reichweite. */
     data class Far(val hit: Hit) : SortTarget
 
@@ -17,9 +23,9 @@ sealed interface SortTarget {
 /** Ein Behälter mit weniger als diesem Teil der größten Menge enthält nur Reste. */
 private const val SHARE = 4
 
-/** Der nächste Behälter mit Platz, der wirklich ein Lager für das Item ist. [range] in Blöcken, `null` ist unbegrenzt. */
+/** Der nächste Behälter mit Platz, der wirklich ein Lager für das Item ist. [range] in Blöcken, `null` ist unbegrenzt. Mit [all] stattdessen alle in Reichweite. */
 fun storageFor(
-    containers: List<StoredContainer>, item: ItemKey, stackSize: Int, current: WorldKey, player: BlockPoint, range: Int?,
+    containers: List<StoredContainer>, item: ItemKey, stackSize: Int, current: WorldKey, player: BlockPoint, range: Int?, all: Boolean = false,
 ): SortTarget {
     val hits = containers.filter { it.server == current.server }.mapNotNull { container ->
         val loose = container.slots.sumOf { if (it.item == item) it.count.toLong() else 0L }
@@ -29,6 +35,7 @@ fun storageFor(
 
     val (here, away) = hits.partition { it.distance != null }
     val (near, far) = here.filter { it.container.hasRoom(item, stackSize) }.partition { range == null || it.distance!! <= range }
+    if (all && near.isNotEmpty()) return SortTarget.Many(near.sortedWith(compareByDescending<Hit> { it.count }.thenBy { it.distance }))
     near.nearestStorage()?.let { return SortTarget.Near(it) }
     far.nearestStorage()?.let { return SortTarget.Far(it) }
     if (here.isNotEmpty()) return SortTarget.Full

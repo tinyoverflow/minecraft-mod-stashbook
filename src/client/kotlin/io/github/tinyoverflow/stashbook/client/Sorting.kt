@@ -20,17 +20,23 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.gizmos.GizmoStyle
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
+import net.minecraft.util.ARGB
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.AABB
 
-/** Der Einsortier-Modus: umrandet den Behälter, in den das Item in der Hand gehört. */
+/** Der Einsortier-Modus: umrandet den Behälter, in den das Item in der Hand gehört, oder alle passenden nach Menge gefärbt. */
 object Sorting {
     val RANGES = listOf(32, 64, 128, null)
     const val DEFAULT_RANGE = 64
 
     private const val RECHECK_TICKS = 20
-    val STYLE: GizmoStyle = GizmoStyle.strokeAndFill(0xff4fd8f0.toInt(), 4f, 0x304fd8f0)
+    val STYLE: GizmoStyle = style(0x4fd8f0)
+
+    // Wenig, mittel, viel. Violett statt Gelb in der Mitte, Gold gehört der Markierung aus dem Buch.
+    private const val LITTLE = 0x2f80ff
+    private const val MEDIUM = 0xb04dff
+    private const val MOST = 0xff3838
 
     private class Wanted(val item: ItemKey, val stackSize: Int)
 
@@ -100,10 +106,13 @@ object Sorting {
     }
 
     fun opened(container: StoredContainer) {
-        if (container.id == near?.container?.id) pointed = null
+        if (shown.any { it.container.id == container.id }) pointed = null
     }
 
     private val near: Hit? get() = (target as? SortTarget.Near)?.hit
+
+    /** Alles, was gerade umrandet ist. */
+    private val shown: List<Hit> get() = (target as? SortTarget.Many)?.hits ?: listOfNotNull(near)
 
     private fun wanted(stack: ItemStack) = if (stack.isEmpty) null else Wanted(ItemTraits.key(stack), stack.maxStackSize)
 
@@ -120,7 +129,7 @@ object Sorting {
         if (wanted.item == chosenFor && !stale && !outdated(player, world)) return
 
         val position = player.blockPosition().toPoint()
-        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange)
+        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange, Settings.sortAll)
         val news = wanted.item != chosenFor || !same(next, target)
         choose(wanted.item, next)
         if (news) announce(client, player, stash, next)
@@ -141,6 +150,7 @@ object Sorting {
 
     private fun hit(target: SortTarget?): Hit? = when (target) {
         is SortTarget.Near -> target.hit
+        is SortTarget.Many -> target.hits.first()
         is SortTarget.Far -> target.hit
         is SortTarget.Away -> target.hit
         SortTarget.Full, SortTarget.None, null -> null
@@ -158,6 +168,10 @@ object Sorting {
         fun where(hit: Hit) = "${labels.name(hit.container)} · ${labels.place(hit)}"
         say(player, when (target) {
             is SortTarget.Near -> Component.literal(where(target.hit))
+            is SortTarget.Many -> where(target.hits.first()).let { most ->
+                if (target.hits.size == 1) Component.literal(most)
+                else Component.translatable("stashbook.sort.many", labels.count(target.hits.size.toLong()), most)
+            }
             is SortTarget.Far -> Component.translatable("stashbook.sort.far", where(target.hit))
             is SortTarget.Away -> target.hit.place
                 ?.let { Component.translatable("stashbook.sort.world", labels.world(it.world)) }
@@ -169,10 +183,21 @@ object Sorting {
 
     private fun say(player: LocalPlayer, message: Component) = player.sendOverlayMessage(message)
 
-    /** Umriss des Ziels. Hat der Spieler denselben Behälter im Buch markiert, bleibt es bei jener Markierung. */
-    fun boxes(world: WorldKey): List<AABB> {
-        val hit = near ?: return emptyList()
-        val container = Session.stash?.get(hit.container.id)?.takeIf { it.id != Marker.marked } ?: return emptyList()
-        return Marker.outline(Marker.places(container, hit.place), world)
+    /** Umrisse der Ziele. Hat der Spieler einen Behälter im Buch markiert, bleibt es dort bei jener Markierung. */
+    fun outlines(world: WorldKey): List<Pair<AABB, GizmoStyle>> {
+        val target = target
+        return shown.flatMap { hit ->
+            // Der Bestand kann neuer sein als die Wahl.
+            val container = Session.stash?.get(hit.container.id)?.takeIf { it.id != Marker.marked } ?: return@flatMap emptyList()
+            val style = if (target is SortTarget.Many) style(color(target.share(hit))) else STYLE
+            Marker.outline(Marker.places(container, hit.place), world).map { it to style }
+        }
     }
+
+    /** Farbe für den Anteil an der größten Menge. */
+    fun color(share: Float): Int =
+        if (share < 0.5f) ARGB.linearLerp(share * 2, LITTLE, MEDIUM) and 0xffffff
+        else ARGB.linearLerp(share * 2 - 1, MEDIUM, MOST) and 0xffffff
+
+    private fun style(color: Int) = GizmoStyle.strokeAndFill(0xff000000.toInt() or color, 4f, 0x30000000 or color)
 }

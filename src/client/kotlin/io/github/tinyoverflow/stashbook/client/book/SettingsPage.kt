@@ -41,8 +41,10 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
                 toggle(pen, WALLS_BUTTON, "stashbook.settings.walls", Settings.markThroughWalls)
                 val range = Settings.sortRange?.let { labels.counted("stashbook.distance", it.toLong()) } ?: labels.tr("stashbook.settings.range.unlimited")
                 pen.button(RANGE_BUTTON, labels.tr("stashbook.settings.range", range))
-                val hint = labels.tr("stashbook.settings.range.hint", Sorting.key.translatedKeyMessage.string)
-                pen.paragraph(hint, 208, RANGE_BUTTON.y + 23, colors.muted, maxLines = 7)
+                pen.paragraph(labels.tr("stashbook.settings.range.hint"), 208, RANGE_BUTTON.y + 23, colors.muted)
+                val sort = if (Settings.sortAll) "stashbook.settings.sort.all" else "stashbook.settings.sort.best"
+                pen.button(SORT_BUTTON, labels.tr("stashbook.settings.sort", labels.tr(sort)))
+                pen.paragraph(labels.tr("$sort.hint", Sorting.key.translatedKeyMessage.string), 208, SORT_BUTTON.y + 23, colors.muted)
             }
             Category.WORLDS -> worlds.draw(pen, delta)
             Category.DATA -> data.draw(pen)
@@ -87,7 +89,7 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
                 Settings.save()
                 true
             }
-            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y) || nextRange(x, y)
+            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y) || switchSorting(x, y) || nextRange(x, y)
             Category.WORLDS -> worlds.click(x, y)
             Category.DATA -> data.click(x, y)
         }
@@ -106,6 +108,9 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         return true
     }
 
+    private fun switchSorting(x: Double, y: Double): Boolean =
+        flip(SORT_BUTTON, Settings::sortAll, x, y).also { if (it) Sorting.stockChanged() }
+
     private fun nextRange(x: Double, y: Double): Boolean {
         if (!RANGE_BUTTON.contains(x, y)) return false
         val ranges = Sorting.RANGES
@@ -119,7 +124,8 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         val AUTO_BUTTON = Area(206, 32, 176, 17)
         val BOOKMARK_BUTTON = Area(206, 108, 176, 17)
         val WALLS_BUTTON = Area(206, 32, 176, 17)
-        val RANGE_BUTTON = Area(206, 108, 176, 17)
+        val SORT_BUTTON = Area(206, 91, 176, 17)
+        val RANGE_BUTTON = Area(206, 150, 176, 17)
 
         fun area(design: Design) = Area(206, 32 + design.ordinal * 28, 176, 26)
         fun area(category: Category) = Area(14, category.y, 176, 16)

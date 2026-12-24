@@ -87,6 +87,14 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun sortRange(context: ClientGameTestContext) {
         open(context, Category.MARKING)
+        click(context, SettingsPage.SORT_BUTTON)
+        context.onClient {
+            Settings.load()
+            check(Settings.sortAll) { "Alle Kisten nicht gespeichert" }
+        }
+        context.input.setCursorPos(1.0, 1.0)
+        context.takeScreenshot("settings-marking-all")
+        click(context, SettingsPage.SORT_BUTTON)
         for (expected in listOf(128, null, 32, 64)) {
             click(context, SettingsPage.RANGE_BUTTON)
             context.onClient {
