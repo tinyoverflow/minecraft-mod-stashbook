@@ -34,12 +34,6 @@ class Pen(val g: GuiGraphicsExtractor, val font: Font, val skin: BookSkin, val m
         textCenter(fitText(label, area.w - 6, measure), area.x + area.w / 2, area.y + (area.h - 7) / 2, ink.color, ink.shadow)
     }
 
-    /** Button für eine Funktion, die erst später kommt. */
-    fun laterButton(area: Area, label: String, style: ButtonStyle = ButtonStyle.NORMAL) {
-        button(area, label, style, enabled = false)
-        if (hovers(area)) tooltip = listOf(Component.translatable("stashbook.later"))
-    }
-
     /** Kleine Mengenzahl unten rechts in einem Platz bei [x], [y]. */
     fun slotCount(text: String, x: Int, y: Int) {
         val pose = g.pose()

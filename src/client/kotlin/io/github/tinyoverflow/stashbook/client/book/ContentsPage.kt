@@ -1,5 +1,6 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.Marker
 import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.ItemKey
@@ -11,7 +12,7 @@ import net.minecraft.world.item.ItemStack
  * Rechte Seite mit allen Plätzen eines Behälters, wie sie beim letzten Öffnen aussahen.
  * [wanted] ist hervorgehoben, ohne sind alle Plätze gleich. [back] zeigt den Pfeil zurück.
  */
-class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: ItemKey?, private val back: Boolean) {
+class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted: ItemKey?, private val back: Boolean) {
     val container = hit.container
     private val slots = container.slots.associateBy { it.slot }
     private val stacks = slots.mapValues { labels.stack(it.value) }
@@ -40,7 +41,8 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
         pen.text(labels.filled(container), 208, 159, colors.muted, colors.shadow)
         val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
         pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL)
-        pen.laterButton(Area(206, 190, 176, 17), labels.tr("stashbook.action.mark_world"), ButtonStyle.PRIMARY)
+        val mark = if (container.id == Marker.marked) "stashbook.action.unmark_world" else "stashbook.action.mark_world"
+        pen.button(MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, enabled = hit.place != null)
     }
 
     fun clickBack(x: Double, y: Double) = back && BookScreen.BACK_BUTTON.contains(x, y)
@@ -79,5 +81,6 @@ class ContentsPage(private val labels: Labels, hit: Hit, private val wanted: Ite
 
     companion object {
         val REMOVE_BUTTON = Area(206, 171, 176, 17)
+        val MARK_BUTTON = Area(206, 190, 176, 17)
     }
 }

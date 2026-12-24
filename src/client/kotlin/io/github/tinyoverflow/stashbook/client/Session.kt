@@ -65,6 +65,7 @@ object Session : BookHost {
     }
 
     fun leave() {
+        Marker.clear()
         stash = null
         server = null
         store.flush()

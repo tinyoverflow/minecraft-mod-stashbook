@@ -1,6 +1,8 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.client.Marker
 import io.github.tinyoverflow.stashbook.client.skin.ButtonStyle
+import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.ItemTotal
@@ -123,7 +125,8 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
             )
         }
         pen.button(BookScreen.CONTENTS_BUTTON, labels.tr("stashbook.action.contents"), enabled = hit != null)
-        pen.laterButton(BookScreen.MARK_BUTTON, labels.tr("stashbook.action.mark"), ButtonStyle.PRIMARY)
+        val mark = if (hit != null && hit?.container?.id == Marker.marked) "stashbook.action.unmark" else "stashbook.action.mark"
+        pen.button(BookScreen.MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, enabled = hit?.place != null)
     }
 
     fun clickLeft(x: Double, y: Double): Boolean {
@@ -140,7 +143,7 @@ class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val l
         return true
     }
 
-    fun clickRight(x: Double, y: Double): Boolean = places.click(x, y) != null
+    fun clickRight(x: Double, y: Double): Hit? = places.click(x, y)
 
     private companion object {
         const val COLUMNS = 9

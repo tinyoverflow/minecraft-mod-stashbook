@@ -44,7 +44,6 @@
   "stashbook.action.remove.confirm": "Really remove?",
   "stashbook.empty.title": "Nothing remembered yet",
   "stashbook.empty.hint": "Open a chest and click the bookmark to its right.",
-  "stashbook.later": "Coming in a later version",
   "stashbook.settings.design.light": "Light book",
   "stashbook.settings.design.light.hint": "Paper, dark text",
   "stashbook.settings.design.dark": "Dark book",
@@ -73,5 +72,8 @@
   "stashbook.settings.data.hint": "Deletes all containers, ender chests and world names of this server, including the backup. This cannot be undone. Your chests in the game are not affected.",
   "stashbook.settings.data.delete": "Delete everything",
   "stashbook.settings.data.confirm.one": "Delete everything for “%s” with %s container?",
-  "stashbook.settings.data.confirm.other": "Delete everything for “%s” with %s containers?"
+  "stashbook.settings.data.confirm.other": "Delete everything for “%s” with %s containers?",
+  "stashbook.action.unmark": "Clear",
+  "stashbook.action.unmark_world": "Clear highlight",
+  "stashbook.marked": "%s highlighted: %s"
 }

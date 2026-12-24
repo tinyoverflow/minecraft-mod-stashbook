@@ -1,9 +1,11 @@
 package io.github.tinyoverflow.stashbook.client.book
 
 import io.github.tinyoverflow.stashbook.client.BookHost
+import io.github.tinyoverflow.stashbook.client.Marker
 import io.github.tinyoverflow.stashbook.client.NoHost
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.BlockPoint
+import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.Stash
 import io.github.tinyoverflow.stashbook.core.StoredContainer
@@ -64,6 +66,9 @@ class BookScreen(
     private var staleNames = false
     private var tab = Tab.SEARCH
     private lateinit var input: EditBox
+
+    /** Behälterzeile des letzten Klicks. */
+    private var lastRow: Hit? = null
 
     private var scale = 1f
     private var originX = 0f
@@ -217,7 +222,26 @@ class BookScreen(
         if (tab == Tab.SETTINGS) return clickSettings(x, y, event, doubleClick)
         if (input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
         if (scrolls.any { it.grab(x, y) }) return true
-        return clickPages(x, y).also { if (it) clickSound() }
+        // Zweimal schnell geklickt zählt nur auf derselben Zeile als Doppelklick.
+        val before = lastRow.takeIf { doubleClick }
+        lastRow = null
+        val clicked = clickPages(x, y)
+        if (clicked) clickSound()
+        val row = lastRow
+        if (row != null && row.container.id == before?.container?.id) {
+            lastRow = null
+            mark(row)
+        }
+        return clicked
+    }
+
+    /** Markiert den Behälter und schließt das Buch. War er schon markiert, endet die Markierung und das Buch bleibt offen. */
+    private fun mark(hit: Hit) {
+        if (!Marker.toggle(stash, hit)) return
+        val world = hit.place?.world?.takeIf { it != world }?.let(labels::world)
+        val where = listOfNotNull(world, hit.distance?.let { labels.place(hit) }, labels.coordinates(hit)).joinToString(" · ")
+        minecraft.player?.sendOverlayMessage(Component.translatable("stashbook.marked", labels.name(hit.container), where))
+        onClose()
     }
 
     private fun open(next: Tab) {
@@ -261,7 +285,10 @@ class BookScreen(
         }
 
     private fun clickPages(x: Double, y: Double): Boolean {
-        if (tab == Tab.CONTAINERS && containers.clickLeft(x, y)) return true
+        if (tab == Tab.CONTAINERS) containers.clickLeft(x, y)?.let {
+            lastRow = it
+            return true
+        }
         if (tab == Tab.SEARCH && search.clickLeft(x, y)) {
             found = null
             return true
@@ -269,6 +296,10 @@ class BookScreen(
         contents?.let { page ->
             if (page.clickRemove(x, y)) {
                 if (page.removeConfirmed) remove(page.container)
+                return true
+            }
+            if (page.hit.place != null && ContentsPage.MARK_BUTTON.contains(x, y)) {
+                mark(page.hit)
                 return true
             }
             if (!page.clickBack(x, y)) return false
@@ -282,7 +313,12 @@ class BookScreen(
             found = ContentsPage(labels, hit, item, back = true)
             return true
         }
-        return search.clickRight(x, y)
+        if (hit?.place != null && MARK_BUTTON.contains(x, y)) {
+            mark(hit)
+            return true
+        }
+        lastRow = search.clickRight(x, y)
+        return lastRow != null
     }
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {

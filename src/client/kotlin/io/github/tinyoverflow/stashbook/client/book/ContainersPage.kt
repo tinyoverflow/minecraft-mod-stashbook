@@ -1,5 +1,6 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 
@@ -61,10 +62,10 @@ class ContainersPage(private val labels: Labels, private val find: ((StoredConta
         pen.text(labels.counted("stashbook.containers", groups.sumOf { it.hits.size }.toLong()), 16, 199, colors.muted, colors.shadow)
     }
 
-    fun clickLeft(x: Double, y: Double): Boolean {
+    fun clickLeft(x: Double, y: Double): Hit? {
         val before = list.selected
-        val hit = list.click(x, y) ?: return false
+        val hit = list.click(x, y) ?: return null
         if (hit != before) openSelected()
-        return true
+        return hit
     }
 }
