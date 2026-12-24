@@ -33,21 +33,31 @@ class Stash(initial: StashState) {
     private val groups = LinkedHashMap<WorldKey, String>()
     private val excluded = LinkedHashSet(initial.excluded)
     private val excludedEnder = LinkedHashSet(initial.excludedEnder)
+    private val names = HashMap<WorldKey, String>()
     private var currentGroup: String? = null
+
+    /** Die Welt, in der der Spieler gerade ist. */
+    var world: WorldKey? = null
+        private set
 
     /** Welten seit dem letzten LOGIN. Nur dabei schickt der Server seine Weltenliste, sie ist also älter als diese Besuche. */
     private val visited = HashSet<WorldKey>()
 
     init {
-        initial.worlds.forEach { groups[it.key] = it.group }
+        for (known in initial.worlds) {
+            groups[known.key] = known.group
+            known.name?.let { names[known.key] = it }
+        }
         initial.containers.forEach(::put)
     }
 
     val state: StashState
         get() = StashState(
-            server, containers.values.toList(), groups.map { (key, group) -> KnownWorld(key, group) },
+            server, containers.values.toList(), groups.map { (key, group) -> KnownWorld(key, group, names[key]) },
             excluded.toSet(), excludedEnder.toSet(),
         )
+
+    fun get(id: String): StoredContainer? = containers[id]
 
     fun find(place: Place, kind: StorageKind): StoredContainer? =
         if (kind == StorageKind.ENDER_CHEST) groups[place.world]?.let(::enderChest) else byPlace[place]?.let(containers::get)
@@ -78,10 +88,13 @@ class Stash(initial: StashState) {
     /** Am Ort steht kein Behälter mehr. Endertruhen verlieren nur den Ort. */
     fun removePlace(place: Place) {
         excluded -= place
-        for (container in containers.values.filter { place in it.places }) {
-            val left = container.copy(places = container.places - place)
-            if (left.places.isNotEmpty() || left.kind == StorageKind.ENDER_CHEST) replace(container, left) else drop(container)
-        }
+        containers.values.toList().forEach { leave(it, listOf(place)) }
+    }
+
+    private fun leave(container: StoredContainer, places: List<Place>) {
+        val left = container.copy(places = container.places - places.toSet())
+        if (left.places.size == container.places.size) return
+        if (left.places.isNotEmpty() || left.kind == StorageKind.ENDER_CHEST) replace(container, left) else drop(container)
     }
 
     /** Orte der Welt, an denen ein Behälter stehen sollte. Der Wert sagt, ob dort eine Endertruhe erwartet wird. */
@@ -95,11 +108,42 @@ class Stash(initial: StashState) {
     /** Zahl der erfassten Behälter an diesen Orten. */
     fun countAt(places: Set<Place>): Int = containers.values.count { container -> container.places.any { it in places } }
 
+    /** Behälter dieser Welt. Endertruhen gehören zum ganzen Unterserver und zählen nicht. */
+    fun countIn(world: WorldKey): Int =
+        containers.values.count { it.kind != StorageKind.ENDER_CHEST && it.places.any { place -> place.world == world } }
+
+    fun worldName(world: WorldKey): String? = names[world]
+
+    /** Ohne sichtbare Zeichen gilt wieder der Vorschlagsname. */
+    fun rename(world: WorldKey, name: String) {
+        groupOf(world)
+        val clean = cleanName(name)?.take(MAX_WORLD_NAME)
+        if (clean == null) names -= world else names[world] = clean
+    }
+
+    /** Löscht alles aus der Welt außer Endertruhen. Die aktuelle Welt behält ihre Gruppe, der Spieler steht ja noch darin. */
+    fun deleteWorld(world: WorldKey) {
+        forget(world)
+        names -= world
+        if (world == this.world) currentGroup?.let { groups[world] = it }
+    }
+
+    /** Löscht alles. Nur die aktuelle Welt bleibt bekannt. */
+    fun clear() {
+        containers.clear()
+        byPlace.clear()
+        excluded.clear()
+        excludedEnder.clear()
+        names.clear()
+        groups.keys.retainAll { it == world }
+    }
+
     /**
      * Der Spieler hat [world] betreten. [levels] ist die Weltenliste des Servers.
      * Löscht abgelaufene Vorgänger der Welt und gibt sie zurück.
      */
     fun arrive(world: WorldKey, arrival: Arrival, levels: List<String>): List<WorldKey> {
+        this.world = world
         if (arrival == Arrival.LOGIN) visited.clear()
         visited += world
         val isNew = world !in groups
@@ -113,6 +157,7 @@ class Stash(initial: StashState) {
         val expired = if (isNew) predecessors(world, levels) else emptyList()
         for (old in expired) {
             merge(groups.getValue(old), groupOf(world))
+            names.remove(old)?.let { names.putIfAbsent(world, it) }
             forget(old)
         }
         currentGroup = groupOf(world)
@@ -156,6 +201,8 @@ class Stash(initial: StashState) {
         val known = capture.places.mapNotNull { find(it, capture.kind) }.distinctBy { it.id }
         val kept = known.firstOrNull()
         known.drop(1).forEach(::drop)
+        // Steht dort jetzt eine andere Art, ist die frühere weg.
+        for (other in containers.values.filter { (it.kind == StorageKind.ENDER_CHEST) != ender }) leave(other, capture.places)
         replace(
             kept,
             StoredContainer(

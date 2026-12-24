@@ -3,6 +3,7 @@ package io.github.tinyoverflow.stashbook
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.ItemTraits
 import io.github.tinyoverflow.stashbook.client.Session
+import io.github.tinyoverflow.stashbook.client.StashStore
 import io.github.tinyoverflow.stashbook.client.WorldProbe
 import io.github.tinyoverflow.stashbook.core.Arrival
 import io.github.tinyoverflow.stashbook.core.Capture
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.fabricmc.fabric.api.event.player.UseEntityCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.core.component.DataComponents
@@ -199,13 +201,31 @@ class CaptureGameTest : FabricClientGameTest {
 
     private fun worldChange(context: ClientGameTestContext, game: TestSingleplayerContext) {
         context.openAt(2, 0)
+        context.onClient {
+            check(tracked.single().slots.size == 1) { "Vorher: ${tracked.single()}" }
+            val player = it.player!!
+            it.gameMode!!.handleContainerInput(player.containerMenu.containerId, 26, 0, ContainerInput.QUICK_MOVE, player)
+        }
+        context.waitTicks(3)
         game.server.runCommand("execute in minecraft:the_nether run tp @a 0 100 0")
         context.waitFor { it.level?.dimension() == Level.NETHER && it.gui.screen() == null }
         context.waitTicks(5)
         context.onClient {
             check(ContainerWatch.active == null) { "Behälter nach Weltwechsel noch offen" }
             check(tracked.single().places.single().world.dimension == "minecraft:overworld") { "Welt: ${tracked.single()}" }
-            check(tracked.single().slots.size == 1) { "Inhalt: ${tracked.single()}" }
+            check(tracked.single().slots.isEmpty()) { "Inhalt: ${tracked.single()}" }
         }
+        savedAfterLeaving(context)
+    }
+
+    /** Beim Beenden des Spiels schließt die Truhe erst nach dem Verlassen des Servers. */
+    private fun savedAfterLeaving(context: ClientGameTestContext) = context.onClient {
+        val stash = Session.stash!!
+        val server = stash.state.server
+        Session.leave()
+        stash.untrack(stash.state.containers.single().id)
+        Session.changed(stash)
+        val folder = FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("servers")
+        check(StashStore(folder).load(server).state.containers.isEmpty()) { "Letzte Änderung fehlt in der Datei" }
     }
 }

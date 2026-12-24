@@ -24,6 +24,7 @@ object StashNbt {
     fun write(state: StashState): CompoundTag {
         val groups = LinkedHashMap<WorldKey, String>()
         state.worlds.forEach { groups[it.key] = it.group }
+        val names = state.worlds.associate { it.key to it.name }
         (state.containers.flatMap { it.places } + state.excluded).forEach { groups.putIfAbsent(it.world, "") }
         val index = groups.keys.withIndex().associate { (i, key) -> key to i }
 
@@ -41,6 +42,7 @@ object StashNbt {
                     putString("dimension", key.dimension)
                     putLong("seed", key.seedHash)
                     putString("group", group)
+                    names[key]?.let { putString("name", it) }
                 }
             })
             put("containers", state.containers.toTagList { container ->
@@ -66,7 +68,11 @@ object StashNbt {
         if (schema > SCHEMA) throw NewerVersion(schema)
         val server = tag.getString("server").orElseThrow()
         val worlds = tag.tags("worlds").map {
-            KnownWorld(WorldKey(server, it.getString("dimension").orElseThrow(), it.getLong("seed").orElseThrow()), it.getStringOr("group", ""))
+            KnownWorld(
+                key = WorldKey(server, it.getString("dimension").orElseThrow(), it.getLong("seed").orElseThrow()),
+                group = it.getStringOr("group", ""),
+                name = it.getString("name").orElse(null),
+            )
         }
 
         fun place(tag: CompoundTag) = Place(

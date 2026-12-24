@@ -42,27 +42,40 @@ fun List<ItemTotal>.matching(query: String, nameOf: (ItemKey) -> String): List<I
 /** Fundorte: aktuelle Welt nach Entfernung, dann Endertruhen ohne Ort, dann andere Welten desselben Servers nach Menge. */
 fun locate(containers: List<StoredContainer>, item: ItemKey, current: WorldKey, player: BlockPoint): List<HitGroup> {
     val hits = containers.filter { it.server == current.server }.mapNotNull { hit(it, item, current, player) }
+    return grouped(hits, current, compareByDescending { it.count }) { found -> found.sumOf { it.count } }
+}
+
+private fun grouped(hits: List<Hit>, current: WorldKey, order: Comparator<Hit>, weight: (List<Hit>) -> Long): List<HitGroup> {
     val (here, elsewhere) = hits.partition { it.distance != null }
     val (everywhere, away) = elsewhere.partition { it.place == null }
-    val byCount = compareByDescending<Hit> { it.count }
 
     return buildList {
         if (here.isNotEmpty()) add(HitGroup.Current(current, here.sortedBy { it.distance }))
-        if (everywhere.isNotEmpty()) add(HitGroup.Everywhere(everywhere.sortedWith(byCount)))
+        if (everywhere.isNotEmpty()) add(HitGroup.Everywhere(everywhere.sortedWith(order)))
         away.groupBy { it.place!!.world }
-            .map { (world, found) -> HitGroup.Other(world, found.sortedWith(byCount)) }
-            .sortedByDescending { group -> group.hits.sumOf { it.count } }
+            .map { (world, found) -> HitGroup.Other(world, found.sortedWith(order)) }
+            .sortedByDescending { weight(it.hits) }
             .forEach(::add)
     }
+}
+
+/** Alle passenden Behälter wie bei [locate] gruppiert. [Hit.count] zählt die belegten Plätze. */
+fun overview(containers: List<StoredContainer>, current: WorldKey, player: BlockPoint, matches: (StoredContainer) -> Boolean): List<HitGroup> {
+    val hits = containers.filter { it.server == current.server && matches(it) }.map { hit(it, it.slots.size.toLong(), false, current, player) }
+    return grouped(hits, current, compareByDescending { it.container.lastSeen }) { it.size.toLong() }
 }
 
 private fun hit(container: StoredContainer, item: ItemKey, current: WorldKey, player: BlockPoint): Hit? {
     val loose = container.slots.sumOf { if (it.item == item) it.count.toLong() else 0L }
     val packed = container.slots.sumOf { it.packed(item) }
     if (loose + packed == 0L) return null
+    return hit(container, loose + packed, packed = loose == 0L, current, player)
+}
+
+private fun hit(container: StoredContainer, count: Long, packed: Boolean, current: WorldKey, player: BlockPoint): Hit {
     val nearest = container.places.filter { it.world == current }.minByOrNull { it.pos.distanceTo(player) }
     val place = nearest ?: container.places.firstOrNull().takeIf { container.kind != StorageKind.ENDER_CHEST }
-    return Hit(container, loose + packed, place, nearest?.pos?.distanceTo(player), packed = loose == 0L)
+    return Hit(container, count, place, nearest?.pos?.distanceTo(player), packed)
 }
 
 private fun BlockPoint.distanceTo(other: BlockPoint): Int {

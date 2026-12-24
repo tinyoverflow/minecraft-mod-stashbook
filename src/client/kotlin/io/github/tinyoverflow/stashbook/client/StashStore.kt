@@ -66,6 +66,25 @@ class StashStore(private val folder: Path, private val onWriteError: () -> Unit 
         }
     }
 
+    /** Löscht Datei, Sicherung und beiseitegelegte Fassungen. Noch nicht Geschriebenes verfällt. */
+    fun delete(server: String) {
+        synchronized(lock) {
+            if (server in readOnly) return
+            pending -= server
+        }
+        writer.submit {
+            try {
+                val name = file(server).fileName.toString()
+                if (Files.isDirectory(folder)) Files.list(folder).use { files ->
+                    files.filter { it.fileName.toString().startsWith(name) }.forEach(Files::delete)
+                }
+            } catch (e: Exception) {
+                StashbookClient.LOGGER.error("Bestand konnte nicht gelöscht werden: {}", file(server), e)
+                onWriteError()
+            }
+        }.get()
+    }
+
     /** Schreibt sofort alles Ausstehende und wartet darauf. */
     fun flush() {
         if (synchronized(lock) { pending.isEmpty() }) writer.submit {}.get() else writer.submit(::writePending).get()

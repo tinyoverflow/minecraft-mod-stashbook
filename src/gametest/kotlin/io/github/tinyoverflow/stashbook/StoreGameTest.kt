@@ -45,6 +45,7 @@ class StoreGameTest : FabricClientGameTest {
                 bothDamaged()
                 newerSchema()
                 similarNames()
+                delete()
             }
         }
     }
@@ -61,7 +62,7 @@ class StoreGameTest : FabricClientGameTest {
             ),
             StoredContainer("id-2", server, "g1", emptyList(), StorageKind.ENDER_CHEST, null, 27, emptyList(), Instant.ofEpochMilli(5)),
         ),
-        worlds = listOf(KnownWorld(world.copy(server = server), "g1")),
+        worlds = listOf(KnownWorld(world.copy(server = server), "g1", "Zuhause")),
         excluded = setOf(Place(world.copy(server = server), BlockPoint(9, 9, 9))),
         excludedEnder = setOf("g2"),
     )
@@ -142,6 +143,20 @@ class StoreGameTest : FabricClientGameTest {
         check(files(folder).size == 2) { "Dateien: ${files(folder)}" }
         check(store.load("a_b").state.server == "a_b") { "Falsche Datei" }
         check(StashNbt.SCHEMA == 1)
+    }
+
+    private fun delete() {
+        val folder = temp()
+        val file = saveTwice(folder)
+        file.resolveSibling("${file.name}.broken-1").writeBytes(byteArrayOf(1))
+        val store = StashStore(folder)
+        store.saveLater(state(server = "a_b")); store.flush()
+        store.saveLater(state())
+        store.delete("a:b")
+        store.flush()
+        check(files(folder).size == 1) { "Übrig: ${files(folder)}" }
+        check(store.load("a:b") == StashStore.LoadResult(StashState("a:b"), null)) { "Alter Stand ist zurück" }
+        check(store.load("a_b").state.containers.isNotEmpty()) { "Falscher Server gelöscht" }
     }
 
     private fun temp(): Path = Files.createTempDirectory("stashbook")

@@ -123,4 +123,21 @@ class StockTest {
         val chest = stored(StorageKind.LARGE_CHEST, listOf(at(overworld, 13), at(overworld, 12)), listOf(SlotEntry(0, quartz, 1)))
         assertEquals(12, locate(listOf(chest), quartz, overworld, origin).single().hits.single().distance)
     }
+
+    @Test fun `overview gruppiert alle Behaelter nach Welt`() {
+        val far = container(overworld, 50, stone to 1)
+        val near = container(overworld, 3)
+        val old = container(nether, 0, stone to 1)
+        val new = container(nether, 1, stone to 1).copy(lastSeen = Instant.ofEpochSecond(9))
+        val lost = ender()
+        val stock = listOf(far, near, old, new, container(end, 0), lost, container(foreign, 0))
+        val groups = overview(stock, overworld, origin) { true }
+        assertEquals(listOf(near, far), groups[0].hits.map { it.container })
+        assertEquals(listOf(0L, 1L), groups[0].hits.map { it.count })
+        assertIs<HitGroup.Everywhere>(groups[1])
+        assertEquals(listOf(new, old), groups[2].hits.map { it.container })
+        assertEquals(end, assertIs<HitGroup.Other>(groups[3]).world)
+        assertEquals(4, groups.size)
+        assertEquals(listOf(far), overview(stock, overworld, origin) { it == far }.single().hits.map { it.container })
+    }
 }

@@ -8,8 +8,16 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.toasts.SystemToast
 import net.minecraft.network.chat.Component
 
+/** Empfängt Änderungen, die der Spieler im Buch vornimmt. */
+interface BookHost {
+    fun changed(stash: Stash)
+
+    /** Der Bestand wurde geleert, auf der Festplatte soll nichts davon bleiben. */
+    fun wiped(stash: Stash)
+}
+
 /** Der Bestand des Servers, auf dem der Spieler gerade ist. Nur auf dem Render-Thread benutzen. */
-object Session {
+object Session : BookHost {
     private val store = StashStore(FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("servers")) {
         Minecraft.getInstance().execute { hint("stashbook.store.failed") }
     }
@@ -39,8 +47,16 @@ object Session {
         return Stash(state).also { stash = it }
     }
 
-    /** Nach jeder Änderung aufrufen. [changed] kann auch ein gerade verlassener Bestand sein. */
-    fun changed(changed: Stash) = store.saveLater(changed.state)
+    /** Nach jeder Änderung aufrufen. [stash] kann auch ein gerade verlassener Bestand sein, dann eilt es. */
+    override fun changed(stash: Stash) {
+        store.saveLater(stash.state)
+        if (stash !== this.stash) store.flush()
+    }
+
+    override fun wiped(stash: Stash) {
+        store.delete(stash.state.server)
+        changed(stash)
+    }
 
     fun leave() {
         stash = null

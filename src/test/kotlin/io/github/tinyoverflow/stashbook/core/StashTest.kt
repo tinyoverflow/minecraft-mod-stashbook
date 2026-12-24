@@ -205,4 +205,78 @@ class StashTest {
         assertTrue(stash.arrive(newIsle, Arrival.LOGIN, listOf(newIsle.dimension)).isEmpty())
         assertEquals(2, all.size)
     }
+
+    @Test fun `neue Welt erbt den Namen der abgelaufenen`() {
+        visitOldIsle()
+        stash.rename(oldIsle, "Insel")
+        stash.arrive(newIsle, Arrival.LOGIN, listOf(newIsle.dimension))
+        assertEquals("Insel", stash.worldName(newIsle))
+    }
+
+    // Welten benennen und löschen
+
+    @Test fun `Weltname wird bereinigt und leer zurueckgesetzt`() {
+        assertNull(stash.worldName(a))
+        stash.rename(a, "  Mein \uE001 Lager ")
+        assertEquals("Mein Lager", stash.worldName(a))
+        assertEquals("Mein Lager", Stash(stash.state).worldName(a))
+        stash.arrive(b, Arrival.RESPAWN, emptyList())
+        assertEquals("Mein Lager", stash.worldName(a), "Name nach Weltwechsel")
+        stash.rename(a, " \uE001 ")
+        assertNull(stash.worldName(a))
+        stash.rename(a, "x".repeat(50))
+        assertEquals(32, stash.worldName(a)!!.length)
+    }
+
+    @Test fun `Welt loeschen laesst andere Welten und Endertruhen stehen`() {
+        stash.track(capture(at(0), 1))
+        stash.track(capture(at(1), 2, StorageKind.LARGE_CHEST, half = 2))
+        stash.track(ender(at(5), 3))
+        stash.arrive(b, Arrival.RESPAWN, emptyList())
+        stash.track(capture(at(0, b), 4))
+        stash.rename(a, "Alt")
+        assertEquals(2, stash.countIn(a))
+        stash.deleteWorld(a)
+        assertEquals(0, stash.countIn(a))
+        assertEquals(setOf(3, 4), counts.toSet())
+        assertTrue(all.first { it.kind == StorageKind.ENDER_CHEST }.places.isEmpty())
+        assertEquals(listOf(b), stash.state.worlds.map { it.key })
+    }
+
+    @Test fun `aktuelle Welt bleibt beim Loeschen in ihrer Gruppe`() {
+        stash.track(ender(at(5), 3))
+        stash.track(capture(at(0), 1))
+        stash.track(capture(at(1), 1))
+        stash.untrack(all.last().id)
+        stash.rename(a, "Hier")
+        val group = stash.state.worlds.single().group
+        stash.deleteWorld(a)
+        assertEquals(KnownWorld(a, group), stash.state.worlds.single())
+        assertTrue(stash.state.excluded.isEmpty())
+        assertTrue(stash.update(ender(at(9), 4)), "Endertruhe gehört nicht mehr dazu")
+    }
+
+    @Test fun `alles loeschen behaelt nur die aktuelle Welt`() {
+        stash.track(capture(at(0), 1))
+        stash.track(ender(at(5), 3))
+        stash.untrack(all.last().id)
+        stash.rename(a, "Hier")
+        stash.arrive(b, Arrival.RESPAWN, emptyList())
+        stash.clear()
+        val state = stash.state
+        assertEquals(StashState("mc.example", worlds = listOf(KnownWorld(b, state.worlds.single().group))), state)
+        assertFalse(stash.update(capture(at(0), 1)))
+    }
+
+    @Test fun `Endertruhe und Truhe verdraengen sich am selben Ort`() {
+        stash.track(capture(at(0), 1))
+        val id = all.single().id
+        assertEquals(id, stash.get(id)?.id)
+        stash.track(ender(at(0), 2))
+        assertEquals(StorageKind.ENDER_CHEST, all.single().kind)
+        assertNull(stash.get(id))
+        stash.track(capture(at(0), 3))
+        assertTrue(all.first { it.kind == StorageKind.ENDER_CHEST }.places.isEmpty())
+        assertEquals(2, all.size)
+    }
 }
