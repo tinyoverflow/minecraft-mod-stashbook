@@ -38,13 +38,11 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
 
         for (slot in 0 until container.size) drawSlot(pen, slot)
 
-        pen.text(labels.seenExactly(container.lastSeen), 208, 149, colors.muted, colors.shadow)
-        pen.text(labels.filled(container), 208, 159, colors.muted, colors.shadow)
+        val info = if (removeAsked) wrapText(labels.tr("stashbook.action.remove.hint"), 172, pen.measure, maxLines = 2)
+        else listOf(labels.seenExactly(container.lastSeen), labels.filled(container))
+        info.forEachIndexed { i, line -> pen.text(line, 208, 149 + i * 10, colors.muted, colors.shadow) }
         val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
         pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL)
-        if (pen.hovers(REMOVE_BUTTON)) {
-            pen.tooltip = wrapText(labels.tr("stashbook.action.remove.hint"), 180, pen.measure, maxLines = 4).map(Component::literal)
-        }
         val mark = if (container.id == Marker.marked) "stashbook.action.unmark_world" else "stashbook.action.mark_world"
         pen.button(MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, enabled = hit.place != null)
     }

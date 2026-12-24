@@ -89,5 +89,5 @@
   "stashbook.statistics.worlds": "Worlds",
   "stashbook.statistics.slots": "Used slots",
   "stashbook.statistics.recent": "Recently opened",
-  "stashbook.action.remove.hint": "Only the entry in the book goes away. The container and its contents stay in the world."
+  "stashbook.action.remove.hint": "Only the entry goes away, the container stays in the world."
 }

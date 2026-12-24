@@ -89,5 +89,5 @@
   "stashbook.statistics.worlds": "Welten",
   "stashbook.statistics.slots": "Belegte Plätze",
   "stashbook.statistics.recent": "Zuletzt geöffnet",
-  "stashbook.action.remove.hint": "Nur der Eintrag im Buch verschwindet. Behälter und Inhalt bleiben in der Welt."
+  "stashbook.action.remove.hint": "Nur der Eintrag verschwindet, der Behälter bleibt in der Welt."
 }
