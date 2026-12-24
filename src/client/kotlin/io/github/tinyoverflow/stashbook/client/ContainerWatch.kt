@@ -138,6 +138,7 @@ object ContainerWatch {
     /** Fabric verwirft bei jeder Größenänderung alle Anmeldungen und Buttons einer Ansicht. */
     private fun attach(open: OpenContainer) {
         ScreenEvents.remove(open.screen).register(::closed)
+        if (!Settings.showBookmark) return
         val frame = open.screen as ContainerFrameAccessor
         BookmarkButton.attach(open, frame.leftPos, frame.topPos, frame.imageWidth)
     }

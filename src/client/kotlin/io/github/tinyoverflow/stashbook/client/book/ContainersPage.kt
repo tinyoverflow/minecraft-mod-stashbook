@@ -13,6 +13,9 @@ class ContainersPage(private val labels: Labels, private val find: ((StoredConta
     val groups get() = list.groups
     val scroll get() = list.scroll
 
+    /** Überschriften der Welten, wie sie gerade dastehen. */
+    val titles get() = list.titles
+
     init {
         show(null)
     }

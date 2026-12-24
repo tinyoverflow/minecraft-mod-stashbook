@@ -31,7 +31,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** Übersetzt Kerndaten in Texte und Symbole der Spielsprache. */
-class Labels(private val client: Minecraft, stock: List<StoredContainer>) {
+class Labels(private val client: Minecraft, stock: List<StoredContainer>, private val givenName: (WorldKey) -> String?) {
     private val locale: Locale = Locale.forLanguageTag(client.languageManager.selected.replace('_', '-'))
     private val zone: ZoneId = ZoneId.systemDefault()
     private val stacks = HashMap<ItemKey, ItemStack>()
@@ -96,7 +96,17 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>) {
 
     fun name(container: StoredContainer): String = container.name ?: kind(container.kind)
 
-    fun world(world: WorldKey): String = when (world.dimension) {
+    /** Name vom Spieler, sonst der Vorschlag. */
+    fun world(world: WorldKey): String = givenName(world) ?: suggested(world)
+
+    /** Serveradresse oder Name der Einzelspielerwelt. */
+    fun server(server: String): String = when {
+        server.startsWith("singleplayer:") || server.startsWith("lan:") -> server.substringAfter(':')
+        server.startsWith("realm:") -> "Realm"
+        else -> server
+    }
+
+    fun suggested(world: WorldKey): String = when (world.dimension) {
         "minecraft:overworld" -> tr("stashbook.world.overworld")
         "minecraft:the_nether" -> tr("stashbook.world.nether")
         "minecraft:the_end" -> tr("stashbook.world.end")

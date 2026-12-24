@@ -15,22 +15,31 @@ object Settings {
     val file: Path = FabricLoader.getInstance().configDir.resolve("stashbook.json")
 
     var autoTrack = false
+    var showBookmark = true
+    var markThroughWalls = true
     var design = Design.LIGHT
 
     fun load() {
-        autoTrack = false
-        design = Design.LIGHT
+        reset()
         if (!Files.exists(file)) return
         try {
             val json = JsonParser.parseString(Files.readString(file)).asJsonObject
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
+            json.get("showBookmark")?.let { showBookmark = it.asBoolean }
+            json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
             json.get("design")?.let { name -> Design.entries.firstOrNull { it.name == name.asString }?.let { design = it } }
         } catch (e: Exception) {
             StashbookClient.LOGGER.error("Einstellungen sind nicht lesbar, es gelten die Standardwerte: {}", file, e)
-            autoTrack = false
-            design = Design.LIGHT
+            reset()
             keepBroken()
         }
+    }
+
+    private fun reset() {
+        autoTrack = false
+        showBookmark = true
+        markThroughWalls = true
+        design = Design.LIGHT
     }
 
     private fun keepBroken() = try {
@@ -42,6 +51,8 @@ object Settings {
     fun save() {
         val json = JsonObject()
         json.addProperty("autoTrack", autoTrack)
+        json.addProperty("showBookmark", showBookmark)
+        json.addProperty("markThroughWalls", markThroughWalls)
         json.addProperty("design", design.name)
         try {
             Files.createDirectories(file.parent)

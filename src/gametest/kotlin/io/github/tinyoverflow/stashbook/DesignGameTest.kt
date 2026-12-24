@@ -2,6 +2,7 @@ package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
+import io.github.tinyoverflow.stashbook.client.book.SettingsPage
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.PackSkin
 import io.github.tinyoverflow.stashbook.client.skin.PaperSkin
@@ -50,10 +51,10 @@ class DesignGameTest : FabricClientGameTest {
     private fun chooseInSettings(context: ClientGameTestContext) {
         context.openBook()
         context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
-        context.input.setCursorPos(1.0, 1.0)
+        context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-light")
         for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
-            val row = BookScreen.designArea(design)
+            val row = SettingsPage.area(design)
             context.click(row.centerX, row.centerY)
             context.onClient { check(Skins.design == design) { "$design erwartet, ist ${Skins.design}" } }
         }
@@ -100,7 +101,7 @@ class DesignGameTest : FabricClientGameTest {
         }
         context.openBook()
         context.click(BookScreen.tabArea(2).centerX, BookScreen.tabArea(2).centerY)
-        context.input.setCursorPos(1.0, 1.0)
+        context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-server-pack")
         context.onClient {
             Skins.reload(it.resourceManager)

@@ -2,8 +2,11 @@ package io.github.tinyoverflow.stashbook
 
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
+import io.github.tinyoverflow.stashbook.core.KnownWorld
 import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.SlotEntry
+import io.github.tinyoverflow.stashbook.core.Stash
+import io.github.tinyoverflow.stashbook.core.StashState
 import io.github.tinyoverflow.stashbook.core.StorageKind
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 import io.github.tinyoverflow.stashbook.core.WorldKey
@@ -13,6 +16,12 @@ import java.time.Instant
 
 /** Beispielbestand aus den Mockups für Screenshots und Suchtests. */
 object DemoStock {
+    fun stash(world: WorldKey, player: BlockPoint): Stash {
+        val containers = containers(world, player)
+        val worlds = containers.flatMap { it.places }.map { it.world }.distinct().map { KnownWorld(it, "demo") }
+        return Stash(StashState(world.server, containers, worlds))
+    }
+
     fun containers(world: WorldKey, player: BlockPoint): List<StoredContainer> {
         val far = world.copy(dimension = if (world.dimension == NETHER) "minecraft:overworld" else NETHER)
         val now = Instant.now()

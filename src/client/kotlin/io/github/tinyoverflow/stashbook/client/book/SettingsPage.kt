@@ -4,14 +4,58 @@ import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.wrapText
+import kotlin.reflect.KMutableProperty0
 
-/** Einstellungen. Jede Änderung wird sofort gespeichert. */
-class SettingsPage(private val labels: Labels) {
-    fun draw(pen: Pen) {
+/** Links die Kategorien, rechts deren Optionen. Jede Änderung wird sofort gespeichert. */
+class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private val data: DataPage) {
+    enum class Category(val key: String, val y: Int) {
+        CAPTURE("stashbook.settings.capture", 47),
+        LOOK("stashbook.settings.look", 64),
+        MARKING("stashbook.settings.marking", 81),
+        WORLDS("stashbook.settings.worlds", 123),
+        DATA("stashbook.settings.data", 140),
+    }
+
+    var category = Category.CAPTURE
+        private set
+
+    fun draw(pen: Pen, delta: Float) {
         val colors = pen.skin.page
-        pen.textCenter(labels.tr("stashbook.tab.settings"), 101, 13, colors.heading, colors.shadow)
-        pen.line(40, 23, 122, colors.line)
-        pen.text(labels.tr("stashbook.settings.design"), 16, 34, colors.muted, colors.shadow)
+        pen.heading(labels.tr("stashbook.tab.settings"), 101)
+        section(pen, "stashbook.settings.section.general", 33)
+        section(pen, "stashbook.settings.section.stored", 109)
+        for (category in Category.entries) {
+            val area = area(category)
+            if (category == this.category) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            pen.text(labels.tr(category.key), area.x + 8, area.y + 4, colors.text, colors.shadow)
+        }
+        pen.heading(labels.tr(category.key), 294)
+        when (category) {
+            Category.CAPTURE -> {
+                toggle(pen, AUTO_BUTTON, "stashbook.settings.auto", Settings.autoTrack)
+                toggle(pen, BOOKMARK_BUTTON, "stashbook.settings.bookmark", Settings.showBookmark)
+            }
+            Category.LOOK -> drawDesigns(pen)
+            Category.MARKING -> toggle(pen, WALLS_BUTTON, "stashbook.settings.walls", Settings.markThroughWalls)
+            Category.WORLDS -> worlds.draw(pen, delta)
+            Category.DATA -> data.draw(pen)
+        }
+    }
+
+    private fun section(pen: Pen, key: String, y: Int) {
+        val colors = pen.skin.page
+        pen.text(labels.tr(key), 16, y, colors.heading, colors.shadow)
+        pen.line(16, y + 10, 172, colors.line)
+    }
+
+    /** Schalter mit Erklärung darunter. */
+    private fun toggle(pen: Pen, area: Area, key: String, on: Boolean) {
+        pen.button(area, labels.tr(key, labels.tr(if (on) "options.on" else "options.off")))
+        pen.paragraph(labels.tr("$key.hint"), 208, area.y + 23, pen.skin.page.muted)
+    }
+
+    private fun drawDesigns(pen: Pen) {
+        val colors = pen.skin.page
         for (design in Design.entries) {
             val area = area(design)
             val key = "stashbook.settings.design.${design.name.lowercase()}"
@@ -20,29 +64,56 @@ class SettingsPage(private val labels: Labels) {
             pen.text(labels.tr("$key.hint"), area.x + 6, area.y + 14, colors.muted, colors.shadow)
         }
         if (Skins.design == Design.PACK && Skins.serverOverride) {
-            paragraph(pen, "stashbook.settings.design.server_override", 16, 134, colors.heading)
+            pen.paragraph(labels.tr("stashbook.settings.design.server_override"), 208, 124, colors.heading)
         }
-        val state = labels.tr(if (Settings.autoTrack) "options.on" else "options.off")
-        pen.button(AUTO_BUTTON, labels.tr("stashbook.settings.auto", state))
-        paragraph(pen, "stashbook.settings.auto.hint", 208, 55, colors.muted)
-        paragraph(pen, "stashbook.settings.more", 208, 180, colors.muted)
     }
 
-    private fun paragraph(pen: Pen, key: String, x: Int, y: Int, color: Int) =
-        wrapText(labels.tr(key), 170, pen.measure, maxLines = 4).forEachIndexed { i, line ->
-            pen.text(line, x, y + i * 10, color, pen.skin.page.shadow)
-        }
-
     fun click(x: Double, y: Double): Boolean {
-        if (AUTO_BUTTON.contains(x, y)) Settings.autoTrack = !Settings.autoTrack
-        else Settings.design = Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false
+        Category.entries.firstOrNull { area(it).contains(x, y) }?.let {
+            open(it)
+            return true
+        }
+        return when (category) {
+            Category.CAPTURE -> flip(AUTO_BUTTON, Settings::autoTrack, x, y) || flip(BOOKMARK_BUTTON, Settings::showBookmark, x, y)
+            Category.LOOK -> {
+                Settings.design = Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false
+                Settings.save()
+                true
+            }
+            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y)
+            Category.WORLDS -> worlds.click(x, y)
+            Category.DATA -> data.click(x, y)
+        }
+    }
+
+    fun open(category: Category) {
+        this.category = category
+        worlds.refresh()
+        data.refresh()
+    }
+
+    private fun flip(area: Area, option: KMutableProperty0<Boolean>, x: Double, y: Double): Boolean {
+        if (!area.contains(x, y)) return false
+        option.set(!option.get())
         Settings.save()
         return true
     }
 
     companion object {
         val AUTO_BUTTON = Area(206, 32, 176, 17)
+        val BOOKMARK_BUTTON = Area(206, 108, 176, 17)
+        val WALLS_BUTTON = Area(206, 32, 176, 17)
 
-        fun area(design: Design) = Area(14, 46 + design.ordinal * 28, 176, 26)
+        fun area(design: Design) = Area(206, 32 + design.ordinal * 28, 176, 26)
+        fun area(category: Category) = Area(14, category.y, 176, 16)
     }
 }
+
+/** Überschrift oben auf einer Seite. */
+internal fun Pen.heading(text: String, center: Int) {
+    textCenter(text, center, 13, skin.page.heading, skin.page.shadow)
+    line(center - 61, 23, 122, skin.page.line)
+}
+
+internal fun Pen.paragraph(text: String, x: Int, y: Int, color: Int, maxLines: Int = 5) =
+    wrapText(text, 172, measure, maxLines).forEachIndexed { i, line -> text(line, x, y + i * 10, color, skin.page.shadow) }

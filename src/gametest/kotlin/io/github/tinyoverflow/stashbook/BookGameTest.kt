@@ -4,8 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import io.github.tinyoverflow.stashbook.client.StashbookClient
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.core.BlockPoint
-import io.github.tinyoverflow.stashbook.core.Stash
-import io.github.tinyoverflow.stashbook.core.StashState
 import io.github.tinyoverflow.stashbook.core.WorldKey
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -146,7 +144,7 @@ internal fun ClientGameTestContext.openBook() {
     setScreen {
         val world = WorldKey("test", "minecraft:overworld", 1)
         val player = BlockPoint(100, 64, -300)
-        BookScreen(Stash(StashState(world.server, DemoStock.containers(world, player))), world, player)
+        BookScreen(DemoStock.stash(world, player), world, player)
     }
     waitTick()
     // Maus aus dem Bild, sonst verdecken Tooltips die Screenshots.

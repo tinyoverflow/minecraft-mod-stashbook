@@ -2,7 +2,6 @@ package io.github.tinyoverflow.stashbook.client.book
 
 import io.github.tinyoverflow.stashbook.client.BookHost
 import io.github.tinyoverflow.stashbook.client.NoHost
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
@@ -41,7 +40,7 @@ class BookScreen(
 
     var stock: List<StoredContainer> = stash.state.containers
         private set
-    private val labels = Labels(Minecraft.getInstance(), stock)
+    private val labels = Labels(Minecraft.getInstance(), stock, stash::worldName)
     private var all = totals(stock, world.server)
     private val search = SearchPage(labels, all) { locate(stock, it, world, player) }
     val containers = ContainersPage(labels) { overview(stock, world, player, it) }
@@ -49,7 +48,20 @@ class BookScreen(
 
     /** Der Behälter, dessen Plätze gerade rechts zu sehen sind. */
     private val contents get() = if (tab == Tab.CONTAINERS) containers.contents else found
-    private val settings = SettingsPage(labels)
+    val settings = SettingsPage(
+        labels,
+        WorldsPage(labels, stash, world, renamed = ::worldRenamed) {
+            host.changed(stash)
+            refresh()
+        },
+        DataPage(labels, stash) {
+            host.wiped(stash)
+            refresh()
+        },
+    )
+
+    /** Seit dem letzten Aufbau der Listen hat eine Welt einen anderen Namen bekommen. */
+    private var staleNames = false
     private var tab = Tab.SEARCH
     private lateinit var input: EditBox
 
@@ -80,8 +92,9 @@ class BookScreen(
         input.setMaxLength(64)
         input.value = typed
         input.setResponder(::onQuery)
-        input.visible = tab != Tab.SETTINGS
         addWidget(input)
+        addWidget(settings.worlds.createField(font))
+        showFields()
     }
 
     /** Auf halben Bildschirmpixeln zeigen gekachelte Texturen an jeder Kachelgrenze eine Linie. */
@@ -119,7 +132,13 @@ class BookScreen(
         refresh()
     }
 
+    private fun worldRenamed() {
+        host.changed(stash)
+        staleNames = true
+    }
+
     private fun refresh() {
+        staleNames = false
         stock = stash.state.containers
         all = totals(stock, world.server)
         found = null
@@ -141,7 +160,7 @@ class BookScreen(
         drawTabs(pen)
         skin.background(g, 0, 0)
         if (tab == Tab.SETTINGS) {
-            settings.draw(pen)
+            settings.draw(pen, delta)
         } else {
             drawSearchField(pen, delta)
             if (isEmpty) drawEmptyHint(pen) else if (tab == Tab.CONTAINERS) containers.drawLeft(pen) else search.drawLeft(pen)
@@ -195,7 +214,7 @@ class BookScreen(
             clickSound()
             return true
         }
-        if (tab == Tab.SETTINGS) return settings.click(x, y).also { if (it) clickSound() }
+        if (tab == Tab.SETTINGS) return clickSettings(x, y, event, doubleClick)
         if (input.isMouseOver(x, y)) return input.mouseClicked(MouseButtonEvent(x, y, event.buttonInfo()), doubleClick)
         if (scrolls.any { it.grab(x, y) }) return true
         return clickPages(x, y).also { if (it) clickSound() }
@@ -203,10 +222,34 @@ class BookScreen(
 
     private fun open(next: Tab) {
         tab = next
-        input.visible = next != Tab.SETTINGS
-        if (next == Tab.SETTINGS) return clearFocus()
+        showFields()
+        if (next == Tab.SETTINGS) {
+            settings.open(settings.category)
+            return clearFocus()
+        }
+        if (staleNames) refresh()
         input.value = typed
         setFocused(input)
+    }
+
+    /** Verdeckte Felder dürfen weder Eingaben noch den Fokus bekommen. */
+    private fun showFields() {
+        input.visible = tab != Tab.SETTINGS
+        settings.worlds.field.visible = tab == Tab.SETTINGS && settings.category == SettingsPage.Category.WORLDS
+    }
+
+    private fun clickSettings(x: Double, y: Double, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (scrolls.any { it.grab(x, y) }) return true
+        val field = settings.worlds.field
+        if (field.visible && WorldsPage.NAME_FIELD.contains(x, y)) {
+            setFocused(field)
+            return field.mouseClicked(MouseButtonEvent(x, y.coerceIn(field.y.toDouble(), field.bottom - 1.0), event.buttonInfo()), doubleClick)
+        }
+        clearFocus()
+        val hit = settings.click(x, y)
+        showFields()
+        if (hit) clickSound()
+        return hit
     }
 
     /** Alles, was auf der offenen Seite gerade scrollt. */
@@ -214,7 +257,7 @@ class BookScreen(
         get() = when (tab) {
             Tab.SEARCH -> listOfNotNull(leftScroll, rightScroll.takeIf { found == null })
             Tab.CONTAINERS -> listOf(containers.scroll)
-            Tab.SETTINGS -> emptyList()
+            Tab.SETTINGS -> if (settings.category == SettingsPage.Category.WORLDS) listOf(settings.worlds.scroll) else emptyList()
         }
 
     private fun clickPages(x: Double, y: Double): Boolean {
@@ -248,7 +291,7 @@ class BookScreen(
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        (scrolls + leftScroll + rightScroll).forEach { it.release() }
+        (scrolls + leftScroll + rightScroll + containers.scroll + settings.worlds.scroll).forEach { it.release() }
         return super.mouseReleased(event)
     }
 
@@ -292,6 +335,5 @@ class BookScreen(
             val hidden = if (active) 0 else TAB_INSET
             return Area(tab.x + hidden + (tab.w - hidden - 16) / 2, tab.y + 5, 16, 16)
         }
-        fun designArea(design: Design) = SettingsPage.area(design)
     }
 }

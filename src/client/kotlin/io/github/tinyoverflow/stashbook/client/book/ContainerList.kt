@@ -18,6 +18,7 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
     var selected: Hit? = null
         private set
     private var rows: List<Row> = emptyList()
+    val titles get() = rows.filter { it.hit == null }.map { it.title }
 
     /** Zeigt [groups] und wählt den Behälter [keep] oder den ersten. */
     fun show(groups: List<HitGroup>, keep: String? = null) {
