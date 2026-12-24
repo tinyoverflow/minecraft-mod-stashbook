@@ -81,13 +81,13 @@ private fun hit(container: StoredContainer, item: ItemKey, current: WorldKey, pl
     return hit(container, loose + packed, packed = loose == 0L, current, player)
 }
 
-private fun hit(container: StoredContainer, count: Long, packed: Boolean, current: WorldKey, player: BlockPoint): Hit {
+internal fun hit(container: StoredContainer, count: Long, packed: Boolean, current: WorldKey, player: BlockPoint): Hit {
     val nearest = container.places.filter { it.world == current }.minByOrNull { it.pos.distanceTo(player) }
     val place = nearest ?: container.places.firstOrNull().takeIf { container.kind != StorageKind.ENDER_CHEST }
     return Hit(container, count, place, nearest?.pos?.distanceTo(player), packed)
 }
 
-private fun BlockPoint.distanceTo(other: BlockPoint): Int {
+fun BlockPoint.distanceTo(other: BlockPoint): Int {
     val dx = (x - other.x).toDouble()
     val dy = (y - other.y).toDouble()
     val dz = (z - other.z).toDouble()

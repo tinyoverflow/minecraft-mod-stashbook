@@ -89,5 +89,16 @@
   "stashbook.statistics.worlds": "Worlds",
   "stashbook.statistics.slots": "Used slots",
   "stashbook.statistics.recent": "Recently opened",
-  "stashbook.action.remove.hint": "Only the entry goes away, the container stays in the world."
+  "stashbook.action.remove.hint": "Only the entry goes away, the container stays in the world.",
+  "key.stashbook.sort": "Show where an item belongs",
+  "stashbook.sort.on": "Sorting on: hold an item",
+  "stashbook.sort.off": "Sorting off",
+  "stashbook.sort.far": "Too far away: %s",
+  "stashbook.sort.world": "Only in another world: %s",
+  "stashbook.sort.only": "Only in: %s",
+  "stashbook.sort.full": "All matching containers are full",
+  "stashbook.sort.none": "No container for this item yet",
+  "stashbook.settings.range": "Sorting range: %s",
+  "stashbook.settings.range.unlimited": "unlimited",
+  "stashbook.settings.range.hint": "%s turns sorting on and off. The container the item in your hand belongs to is then highlighted, up to this distance."
 }

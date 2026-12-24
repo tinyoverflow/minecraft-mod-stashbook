@@ -33,6 +33,7 @@ class SettingsGameTest : FabricClientGameTest {
             context.window(1680, 944, 4)
             screenshots(context)
             hiddenBookmark(context, game)
+            sortRange(context)
             renameWorld(context)
             deleteWorld(context)
             deleteAll(context)
@@ -82,6 +83,18 @@ class SettingsGameTest : FabricClientGameTest {
         context.closeScreen()
         shown(false)
         context.onClient { Settings.showBookmark = true; Settings.save() }
+    }
+
+    private fun sortRange(context: ClientGameTestContext) {
+        open(context, Category.MARKING)
+        for (expected in listOf(128, null, 32, 64)) {
+            click(context, SettingsPage.RANGE_BUTTON)
+            context.onClient {
+                Settings.load()
+                check(Settings.sortRange == expected) { "Reichweite: ${Settings.sortRange} statt $expected" }
+            }
+        }
+        context.closeScreen()
     }
 
     private fun renameWorld(context: ClientGameTestContext) {

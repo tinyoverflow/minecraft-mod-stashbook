@@ -19,6 +19,9 @@ object Settings {
     var markThroughWalls = true
     var design = Design.LIGHT
 
+    /** Reichweite des Einsortier-Modus in Blöcken, `null` ist unbegrenzt. */
+    var sortRange: Int? = Sorting.DEFAULT_RANGE
+
     fun load() {
         reset()
         if (!Files.exists(file)) return
@@ -27,6 +30,8 @@ object Settings {
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
             json.get("showBookmark")?.let { showBookmark = it.asBoolean }
             json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
+            // 0 steht für unbegrenzt.
+            json.get("sortRange")?.asInt?.let { range -> sortRange = if (range == 0) null else range.takeIf { it in Sorting.RANGES } ?: Sorting.DEFAULT_RANGE }
             json.get("design")?.let { name -> Design.entries.firstOrNull { it.name == name.asString }?.let { design = it } }
         } catch (e: Exception) {
             StashbookClient.LOGGER.error("Einstellungen sind nicht lesbar, es gelten die Standardwerte: {}", file, e)
@@ -40,6 +45,7 @@ object Settings {
         showBookmark = true
         markThroughWalls = true
         design = Design.LIGHT
+        sortRange = Sorting.DEFAULT_RANGE
     }
 
     private fun keepBroken() = try {
@@ -53,6 +59,7 @@ object Settings {
         json.addProperty("autoTrack", autoTrack)
         json.addProperty("showBookmark", showBookmark)
         json.addProperty("markThroughWalls", markThroughWalls)
+        json.addProperty("sortRange", sortRange ?: 0)
         json.addProperty("design", design.name)
         try {
             Files.createDirectories(file.parent)

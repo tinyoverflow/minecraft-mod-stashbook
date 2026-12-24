@@ -1,6 +1,7 @@
 package io.github.tinyoverflow.stashbook.client.book
 
 import io.github.tinyoverflow.stashbook.client.Settings
+import io.github.tinyoverflow.stashbook.client.Sorting
 import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.client.skin.Skins
 import io.github.tinyoverflow.stashbook.core.wrapText
@@ -36,7 +37,13 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
                 toggle(pen, BOOKMARK_BUTTON, "stashbook.settings.bookmark", Settings.showBookmark)
             }
             Category.LOOK -> drawDesigns(pen)
-            Category.MARKING -> toggle(pen, WALLS_BUTTON, "stashbook.settings.walls", Settings.markThroughWalls)
+            Category.MARKING -> {
+                toggle(pen, WALLS_BUTTON, "stashbook.settings.walls", Settings.markThroughWalls)
+                val range = Settings.sortRange?.let { labels.counted("stashbook.distance", it.toLong()) } ?: labels.tr("stashbook.settings.range.unlimited")
+                pen.button(RANGE_BUTTON, labels.tr("stashbook.settings.range", range))
+                val hint = labels.tr("stashbook.settings.range.hint", Sorting.key.translatedKeyMessage.string)
+                pen.paragraph(hint, 208, RANGE_BUTTON.y + 23, colors.muted, maxLines = 7)
+            }
             Category.WORLDS -> worlds.draw(pen, delta)
             Category.DATA -> data.draw(pen)
         }
@@ -80,7 +87,7 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
                 Settings.save()
                 true
             }
-            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y)
+            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y) || nextRange(x, y)
             Category.WORLDS -> worlds.click(x, y)
             Category.DATA -> data.click(x, y)
         }
@@ -99,10 +106,20 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         return true
     }
 
+    private fun nextRange(x: Double, y: Double): Boolean {
+        if (!RANGE_BUTTON.contains(x, y)) return false
+        val ranges = Sorting.RANGES
+        Settings.sortRange = ranges[(ranges.indexOf(Settings.sortRange) + 1) % ranges.size]
+        Settings.save()
+        Sorting.stockChanged()
+        return true
+    }
+
     companion object {
         val AUTO_BUTTON = Area(206, 32, 176, 17)
         val BOOKMARK_BUTTON = Area(206, 108, 176, 17)
         val WALLS_BUTTON = Area(206, 32, 176, 17)
+        val RANGE_BUTTON = Area(206, 108, 176, 17)
 
         fun area(design: Design) = Area(206, 32 + design.ordinal * 28, 176, 26)
         fun area(category: Category) = Area(14, category.y, 176, 16)

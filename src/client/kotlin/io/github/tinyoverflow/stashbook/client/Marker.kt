@@ -32,8 +32,7 @@ object Marker {
         get() {
             val mark = mark ?: return null
             val container = mark.stash.get(mark.id)
-            // Von mehreren Endertruhen ist nur die im Buch gezeigte gemeint.
-            val places = if (container?.kind == StorageKind.ENDER_CHEST) container.places.filter { it == mark.place } else container?.places.orEmpty()
+            val places = container?.let { places(it, mark.place) }.orEmpty()
             if (container != null && places.isNotEmpty()) return container to places
             this.mark = null
             return null
@@ -45,8 +44,12 @@ object Marker {
     fun register() = ClientTickEvents.END_CLIENT_TICK.register {
         if (Settings.markThroughWalls) return@register
         val world = WorldProbe.current ?: return@register
-        for (box in boxes(world)) Gizmos.cuboid(box, STYLE)
+        for ((box, style) in outlines(world)) Gizmos.cuboid(box, style)
     }
+
+    /** Alle Umrisse in der Welt, auch der des Einsortier-Modus. */
+    fun outlines(world: WorldKey): List<Pair<AABB, GizmoStyle>> =
+        boxes(world).map { it to STYLE } + Sorting.boxes(world).map { it to Sorting.STYLE }
 
     /** Markiert den Behälter oder hebt seine Markierung auf. `true`, wenn er danach markiert ist. */
     fun toggle(stash: Stash, hit: Hit): Boolean {
@@ -55,11 +58,15 @@ object Marker {
         return mark != null
     }
 
+    fun boxes(world: WorldKey): List<AABB> = outline(current?.second.orEmpty(), world)
+
+    /** Von mehreren Endertruhen ist nur die am Ort [chosen] gemeint. */
+    fun places(container: StoredContainer, chosen: Place?): List<Place> =
+        if (container.kind == StorageKind.ENDER_CHEST) container.places.filter { it == chosen } else container.places
+
     /** Beide Hälften einer großen Truhe ergeben einen Umriss. */
-    fun boxes(world: WorldKey): List<AABB> {
-        val here = current?.second?.filter { it.world == world }.orEmpty()
-        return listOfNotNull(here.map(::shape).reduceOrNull(AABB::minmax)?.inflate(MARGIN))
-    }
+    fun outline(places: List<Place>, world: WorldKey): List<AABB> =
+        listOfNotNull(places.filter { it.world == world }.map(::shape).reduceOrNull(AABB::minmax)?.inflate(MARGIN))
 
     /** Umriss des Blocks selbst: ein Fass füllt ihn aus, eine Truhe nicht. Nicht geladene Blöcke haben keine Form. */
     private fun shape(place: Place): AABB {

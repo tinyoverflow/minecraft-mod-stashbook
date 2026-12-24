@@ -19,12 +19,12 @@ object MarkerOverlay {
     @JvmStatic
     fun draw(renderer: GameRenderer) {
         if (!Settings.markThroughWalls) return
-        val boxes = WorldProbe.current?.let(Marker::boxes).orEmpty()
-        if (boxes.isEmpty()) return
+        val outlines = WorldProbe.current?.let(Marker::outlines).orEmpty()
+        if (outlines.isEmpty()) return
 
         val camera = renderer.gameRenderState().levelRenderState.cameraRenderState
         val primitives = DrawableGizmoPrimitives()
-        for (box in boxes) CuboidGizmo(box, Marker.STYLE, false).emit(primitives, 1f)
+        for ((box, style) in outlines) CuboidGizmo(box, style, false).emit(primitives, 1f)
         primitives.submit(nodes, camera, true)
 
         val view = RenderSystem.getModelViewStack()

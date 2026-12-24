@@ -20,6 +20,7 @@ Prefer not to click bookmarks? Turn on **automatic tracking** in the settings an
 ## Features
 
 - **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too.
+- **Sorting help:** press **N** and hold an item. The nearest container that already stores it and still has room is highlighted, and changes as you switch items. Pressing **N** over an item in your inventory works too.
 - **Browse by category:** your items sorted into the groups of the creative inventory.
 - **All your containers:** see every container with its name, contents and distance.
 - **Statistics:** what you have the most and the least of, how many slots are used, and more.
@@ -46,7 +47,7 @@ Prefer not to click bookmarks? Turn on **automatic tracking** in the settings an
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 
-The key can be changed in Minecraft's own controls menu. All other settings are on the last tab of the book.
+Both keys can be changed in Minecraft's own controls menu. All other settings are on the last tab of the book.
 
 ## Your data
 

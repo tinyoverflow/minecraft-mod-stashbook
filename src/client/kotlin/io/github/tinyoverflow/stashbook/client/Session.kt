@@ -56,6 +56,7 @@ object Session : BookHost {
     /** Nach jeder Änderung aufrufen. [stash] kann auch ein gerade verlassener Bestand sein, dann eilt es. */
     override fun changed(stash: Stash) {
         store.saveLater(stash.state)
+        Sorting.stockChanged()
         if (stash !== this.stash) store.flush()
     }
 
@@ -66,6 +67,7 @@ object Session : BookHost {
 
     fun leave() {
         Marker.clear()
+        Sorting.stop()
         stash = null
         server = null
         store.flush()

@@ -89,5 +89,16 @@
   "stashbook.statistics.worlds": "Welten",
   "stashbook.statistics.slots": "Belegte Plätze",
   "stashbook.statistics.recent": "Zuletzt geöffnet",
-  "stashbook.action.remove.hint": "Nur der Eintrag verschwindet, der Behälter bleibt in der Welt."
+  "stashbook.action.remove.hint": "Nur der Eintrag verschwindet, der Behälter bleibt in der Welt.",
+  "key.stashbook.sort": "Kiste für Item zeigen",
+  "stashbook.sort.on": "Einsortieren an: Nimm ein Item in die Hand",
+  "stashbook.sort.off": "Einsortieren aus",
+  "stashbook.sort.far": "Zu weit weg: %s",
+  "stashbook.sort.world": "Nur in einer anderen Welt: %s",
+  "stashbook.sort.only": "Nur hier: %s",
+  "stashbook.sort.full": "Alle passenden Kisten sind voll",
+  "stashbook.sort.none": "Noch keine Kiste für dieses Item",
+  "stashbook.settings.range": "Einsortieren: %s",
+  "stashbook.settings.range.unlimited": "unbegrenzt",
+  "stashbook.settings.range.hint": "%s schaltet das Einsortieren an und aus. Dann ist der Behälter umrandet, in den das Item in deiner Hand gehört, bis zu dieser Entfernung."
 }

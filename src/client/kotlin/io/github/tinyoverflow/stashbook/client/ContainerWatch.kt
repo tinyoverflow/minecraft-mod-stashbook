@@ -132,7 +132,10 @@ object ContainerWatch {
         if (slots.size != if (clicked.kind == StorageKind.LARGE_CHEST) 54 else 27) return
         val open = OpenContainer(screen, stash, clicked.place, clicked.otherHalf, clicked.kind, slots, level.registryAccess())
         active = open
-        open.entry?.let(Marker::opened)
+        open.entry?.let {
+            Marker.opened(it)
+            Sorting.opened(it)
+        }
         attach(open)
     }
 
