@@ -59,12 +59,17 @@ You need JDK 25.
 
 ## Releasing
 
-Releases are made from the commit messages, which follow [Conventional Commits](https://www.conventionalcommits.org). `feat:`, `fix:` and `perf:` end up in the changelog, everything else does not.
+The version comes from the Git tag, there is no other place to set it. To release, tag a commit and push the tag:
 
-1. After each push to `main`, GitHub Actions opens or updates a pull request with the next version and its changelog.
-2. Merging that pull request creates the tag and the GitHub release, attaches the jar and uploads the same jar and changelog to Modrinth.
+```sh
+./gradlew changelog -q          # optional: shows what will be in the changelog
+git tag v0.2.0
+git push origin v0.2.0
+```
 
-Versions starting with `0.` or ending in `-RC` are published as beta, on GitHub as pre-release. All others are full releases. To choose the next version yourself, for example `1.0.0-RC` or `1.0.0`, add a line `Release-As: 1.0.0` at the end of a commit message.
+GitHub Actions then builds the jar, creates the GitHub release and uploads the same jar and changelog to Modrinth. The changelog lists all commits since the previous tag that start with `feat:`, `fix:` or `perf:` ([Conventional Commits](https://www.conventionalcommits.org)). For squashed pull requests, that is their title.
+
+Versions starting with `0.` or ending in `-RC` are published as beta, on GitHub as pre-release. All others are full releases.
 
 The description on Modrinth is this README up to the "Building" section. Its first paragraph is also the summary there, and the links come from `contact` in `fabric.mod.json`. Icon and gallery are synced too: `gallery/gallery.json` lists the images with title and description. Images that exist only on Modrinth are deleted there.
 
@@ -72,7 +77,7 @@ The description on Modrinth is this README up to the "Building" section. Its fir
 
 The gallery images come from `GalleryGameTest`, the title image from `tools/GenerateTitle.java`, the icon from `tools/GenerateTextures.java`.
 
-Under *Settings → Actions → General*, GitHub Actions must be allowed to create pull requests. Under *Settings → Secrets and variables → Actions*, two entries are needed:
+This needs two entries in the GitHub repository under *Settings → Secrets and variables → Actions*:
 
 | Kind | Name | Value |
 | --- | --- | --- |
