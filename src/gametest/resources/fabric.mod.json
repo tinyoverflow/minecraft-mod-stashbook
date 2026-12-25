@@ -21,7 +21,8 @@
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.OverviewGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.BookGameTest" },
       { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.DesignGameTest" },
-      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.PackGameTest" }
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.PackGameTest" },
+      { "adapter": "kotlin", "value": "io.github.tinyoverflow.stashbook.CompareGameTest" }
     ]
   },
   "depends": { "stashbook": "*" }
