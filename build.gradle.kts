@@ -50,7 +50,7 @@ if (releaseTag != null) {
 }
 
 repositories {
-    mavenLocal { content { includeGroup("io.github.tinyoverflow") } }
+    mavenLocal { content { includeGroup("me.tinyoverflow") } }
 }
 
 dependencies {
@@ -59,7 +59,7 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
 
-    val bookbinder = "io.github.tinyoverflow:bookbinder:${prop("bookbinder_version")}"
+    val bookbinder = "me.tinyoverflow:bookbinder:${prop("bookbinder_version")}"
     implementation(bookbinder)
     include(bookbinder)
 
