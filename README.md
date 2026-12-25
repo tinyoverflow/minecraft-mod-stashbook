@@ -25,8 +25,8 @@ There are two views, which you can switch in the settings:
 
 | Best container | All containers |
 | --- | --- |
-| ![One chest highlighted in green while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-best.jpg) | ![Seven containers highlighted from blue to red while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-all.jpg) |
-| The nearest container that already stores a good amount of the item, in **green**. | Every container that holds the item, from **blue** (little) to **red** (most). |
+| ![One chest highlighted in blue while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-best.jpg) | ![Seven containers highlighted from red to blue while holding a block of quartz](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-all.jpg) |
+| The nearest container that already stores a good amount of the item, in **blue**. | Every container that holds the item, from **blue** (most) to **red** (little). |
 
 Full containers are skipped in both views. Containers count up to 64 blocks away, and you can change that distance in the settings.
 
