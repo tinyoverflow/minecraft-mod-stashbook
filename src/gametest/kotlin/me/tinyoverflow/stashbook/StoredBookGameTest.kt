@@ -112,7 +112,7 @@ class StoredBookGameTest : FabricClientGameTest {
         pressB(context)
         type(context, "diamant")
         context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
-        context.point(213.0 + 9, 36.0 + 9)
+        context.point(ContentsPage.GRID.x + 8.0, ContentsPage.GRID.y + 9.0)
         context.takeScreenshot("stored-contents")
         context.book { book ->
             val stack = checkNotNull(book.openedStack(0)) { "Schwert fehlt" }

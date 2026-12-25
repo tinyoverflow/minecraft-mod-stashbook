@@ -196,7 +196,7 @@ class BookScreen(
     private inner class RightPage : BookPage {
         override fun draw(pen: Pen, delta: Float) {
             if (isEmpty) return
-            contents?.let { return it.draw(pen) }
+            contents?.let { return it.draw(pen, delta) }
             places?.let { return it.draw(pen) }
             when (open) {
                 Tab.CATEGORIES -> categories.drawRight(pen)
