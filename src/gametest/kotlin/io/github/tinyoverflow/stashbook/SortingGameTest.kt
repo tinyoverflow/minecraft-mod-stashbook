@@ -99,7 +99,7 @@ class SortingGameTest : FabricClientGameTest {
         context.waitTicks(3)
     }
 
-    /** Rest blau, Lager rot, ein halb so großes Lager dazwischen. Das volle Fass bleibt ohne Umriss. */
+    /** Lager blau wie die beste Kiste, Rest rot, ein halb so großes Lager dazwischen. Das volle Fass bleibt ohne Umriss. */
     private fun allGraded(context: ClientGameTestContext, game: TestSingleplayerContext) {
         context.place(game, -3, 4, "minecraft:barrel{Items:[${stacks("stone", 26)}]}")
         context.place(game, 3, 3, "minecraft:barrel{Items:[${stacks("stone", 27)}]}")
@@ -115,6 +115,7 @@ class SortingGameTest : FabricClientGameTest {
             val found = (Sorting.target as SortTarget.Many).hits.map { it.container.id }
             check(found == listOf(id(0, 4), id(-3, 4), id(-2, 0))) { "Alle Kisten: $found" }
             check(Sorting.outlines(WorldProbe.current!!).map { it.second.stroke() }.distinct().size == 3) { "Farben unterscheiden sich nicht" }
+            check(Sorting.outlines(WorldProbe.current!!).first().second == Sorting.STYLE) { "Größte Menge hat nicht die Farbe der besten Kiste" }
             it.player!!.yRot = 45f; it.player!!.xRot = 30f
         }
         context.waitTicks(3)

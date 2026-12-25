@@ -104,7 +104,7 @@
   "stashbook.settings.sort.best": "beste Kiste",
   "stashbook.settings.sort.best.hint": "%s zeigt die Kiste, in die das Item in deiner Hand gehört.",
   "stashbook.settings.sort.all": "alle Kisten",
-  "stashbook.settings.sort.all.hint": "%s zeigt alle passenden Kisten. Blau enthält wenig, Rot am meisten.",
+  "stashbook.settings.sort.all.hint": "%s zeigt alle passenden Kisten. Blau enthält am meisten, Rot wenig.",
   "stashbook.settings.range": "Reichweite: %s",
   "stashbook.settings.range.hint": "So weit darf eine Kiste beim Einsortieren entfernt sein."
 }

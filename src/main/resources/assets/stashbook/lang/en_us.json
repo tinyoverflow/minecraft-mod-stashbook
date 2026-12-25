@@ -104,7 +104,7 @@
   "stashbook.settings.sort.best": "best",
   "stashbook.settings.sort.best.hint": "%s shows the container the item in your hand belongs to.",
   "stashbook.settings.sort.all": "all",
-  "stashbook.settings.sort.all.hint": "%s shows all matching containers. Blue holds little, red the most.",
+  "stashbook.settings.sort.all.hint": "%s shows all matching containers. Blue holds the most, red little.",
   "stashbook.settings.range": "Range: %s",
   "stashbook.settings.range.hint": "How far away a container may be when sorting."
 }

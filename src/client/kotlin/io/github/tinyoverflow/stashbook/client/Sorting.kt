@@ -31,12 +31,13 @@ object Sorting {
     const val DEFAULT_RANGE = 64
 
     private const val RECHECK_TICKS = 20
-    val STYLE: GizmoStyle = style(0x4fd8f0)
 
-    // Wenig, mittel, viel. Violett statt Gelb in der Mitte, Gold gehört der Markierung aus dem Buch.
-    private const val LITTLE = 0x2f80ff
+    // Die beste Kiste und die mit der größten Menge haben dieselbe Farbe: Blau heißt immer „hier gehört es hin“.
+    private const val MOST = 0x4fd8f0
+    // Violett statt Gelb in der Mitte, Gold gehört der Markierung aus dem Buch.
     private const val MEDIUM = 0xb04dff
-    private const val MOST = 0xff3838
+    private const val LITTLE = 0xff3838
+    val STYLE: GizmoStyle = style(MOST)
 
     private class Wanted(val item: ItemKey, val stackSize: Int)
 
