@@ -4,6 +4,7 @@ import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.ButtonStyle
 import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.TextLayout
+import me.tinyoverflow.bookbinder.api.widget.ItemGrid
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.ItemKey
@@ -18,6 +19,7 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
     val container = hit.container
     private val slots = container.slots.associateBy { it.slot }
     private val stacks = slots.mapValues { labels.stack(it.value) }
+    private val grid = ItemGrid(GRID) {}.apply { setItems((0 until container.size).map(::slot)) }
 
     /** Der zweite Klick auf „Aus dem Buch entfernen“ gilt. */
     var removeConfirmed = false
@@ -25,7 +27,7 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
     private var removeAsked = false
     private val subtitle = listOfNotNull(labels.kind(container.kind), labels.place(hit)).joinToString(" · ")
 
-    fun draw(pen: Pen) {
+    fun draw(pen: Pen, delta: Float) {
         val colors = pen.skin.page
         if (back) pen.button(BookScreen.BACK_BUTTON, "<")
         val x = if (back) 226 else 207
@@ -37,14 +39,14 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
         if (shown != name && pen.hovers(Area(x, 9, 382 - x, 20))) pen.tooltip = listOf(Component.literal(name))
         pen.line(206, 31, 176, colors.line)
 
-        for (slot in 0 until container.size) drawSlot(pen, slot)
+        grid.draw(pen, delta)
 
         val info = if (removeAsked) TextLayout.wrap(labels.tr("stashbook.action.remove.hint"), 172, pen::measure, 2)
         else listOf(labels.seenExactly(container.lastSeen), labels.filled(container))
-        info.forEachIndexed { i, line -> pen.text(line, 208, 149 + i * 10, colors.muted, colors.shadow) }
+        info.forEachIndexed { i, line -> pen.text(line, 208, 163 + i * 10, colors.muted, colors.shadow) }
         val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
         pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL, true)
-        val mark = if (container.id == Marker.marked) "stashbook.action.unmark_world" else "stashbook.action.mark_world"
+        val mark = if (container.id == Marker.marked) "stashbook.action.unmark" else "stashbook.action.mark"
         pen.button(MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, hit.place != null)
     }
 
@@ -60,30 +62,20 @@ class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted:
         return hit
     }
 
-    private fun drawSlot(pen: Pen, slot: Int) {
-        val x = 213 + slot % 9 * 18
-        val y = 36 + slot / 9 * 18
-        val entry = slots[slot]
-        val match = entry != null && wanted != null && (entry.item == wanted || entry.packed(wanted) > 0)
-        pen.skin.slot(pen.graphics, x, y, match)
-        if (entry == null) return
+    private fun slot(slot: Int): ItemGrid.Slot {
+        val entry = slots[slot] ?: return ItemGrid.Slot.of(ItemStack.EMPTY)
         val stack = stacks.getValue(slot)
-        pen.graphics.fakeItem(stack, x + 1, y + 1)
-        val count = if (entry.count > 1) entry.count.toString() else ""
-        if (match || wanted == null) {
-            pen.graphics.itemDecorations(pen.font, stack, x + 1, y + 1, count)
-        } else {
-            // Nicht gesuchte Items treten auf 30 % zurück, ihre Menge bleibt lesbar.
-            pen.graphics.fill(x + 1, y + 1, x + 17, y + 17, (pen.skin.slotFill and 0xffffff) or (0xb3 shl 24))
-            pen.textRight(count, x + 17, y + 10, pen.skin.slotMuted)
-        }
-        if (pen.hovers(Area(x, y, 18, 18))) {
-            pen.tooltip = labels.tooltip(stack, entry.item)
-        }
+        val match = wanted != null && (entry.item == wanted || entry.packed(wanted) > 0)
+        return ItemGrid.Slot.of(stack)
+            .withCount(if (entry.count > 1) entry.count.toString() else "")
+            .withHighlight(match)
+            .withFade(wanted != null && !match)
+            .withTooltip(labels.tooltip(stack, entry.item))
     }
 
     companion object {
-        val REMOVE_BUTTON = Area(206, 171, 176, 17)
-        val MARK_BUTTON = Area(206, 190, 176, 17)
+        val GRID = Area(206, 36, 176, 122)
+        val REMOVE_BUTTON = BookScreen.CONTENTS_BUTTON
+        val MARK_BUTTON = BookScreen.MARK_BUTTON
     }
 }
