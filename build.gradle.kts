@@ -89,7 +89,10 @@ fun changelog(): String {
     val start = if (releaseTag == null) "HEAD" else "HEAD^"
     val previous = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", *skipped, start)
     val range = if (previous.isEmpty()) "HEAD" else "$previous..HEAD"
-    val commits = git("log", "--reverse", "--no-merges", "--format=%s", range).lines()
+    // Was vor dem Release wieder zurückgenommen wurde, hat niemand gesehen.
+    val reverted = Regex("""This reverts commit (\w{40})""").findAll(git("log", "--format=%b", range)).map { it.groupValues[1] }.toSet()
+    val commits = git("log", "--reverse", "--no-merges", "--format=%H %s", range).lines()
+        .filter { it.substringBefore(' ') !in reverted }.map { it.substringAfter(' ') }
 
     val pattern = Regex("""(\w+)(?:\([^)]*\))?(!)?: (.+)""")
     val repository = "https://github.com/tinyoverflow/minecraft-mod-stashbook"
