@@ -9,6 +9,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.PathIterator;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
@@ -23,7 +24,9 @@ import javax.imageio.ImageIO;
  * Den Hintergrund nimmt GalleryGameTest als title-background auf.
  */
 public class GenerateTitle {
-    static final int W = 1800, H = 700, SCALE = 2;
+    /** Die README zeigt das Bild etwa 838 Bildpunkte breit. Ecken und Abstand sind in dieser Größe gemeint. */
+    static final double SHOWN = 1800 / 838.0, RADIUS = 8 * SHOWN, SPACE = 32 * SHOWN;
+    static final int W = 1800, SCALE = 2;
     /** Breite einer Spalte, Höhe einer Zeile und Dicke der Buchstaben in Bildpunkten. */
     static final double COLUMN = 21, ROW = 8.2, DEPTH = 56, TOP = 440;
     static final int ROWS = 22;
@@ -31,6 +34,8 @@ public class GenerateTitle {
     static final double TILT = .945, BACK = .952;
     static final int OUTLINE = 0x0d0704;
     static final float EDGE = 24, CLOSE = 12;
+    /** Unter dem Schriftzug samt Umriss bleibt Platz bis zum Text der README. */
+    static final int H = (int) Math.round(TOP + ROWS * ROW + DEPTH + EDGE / 2 + SPACE);
 
     /** Je Buchstabe Paare aus Zeilenzahl und Muster, zusammen 22 Zeilen zu 7 Spalten. */
     static final Map<Character, Object[]> GLYPHS = Map.of(
@@ -76,6 +81,13 @@ public class GenerateTitle {
             l.setColor(new Color(0f, 0f, 0f, (float) (t * t * (3 - 2 * t))));
             l.fillRect(0, y, W, 1);
         }
+        // Unten läuft das Bild aus, nur die oberen Ecken sind zu sehen.
+        var corners = new BufferedImage(W, height, BufferedImage.TYPE_INT_ARGB);
+        var c = corners.createGraphics();
+        c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        c.fill(new RoundRectangle2D.Double(0, 0, W, height, 2 * RADIUS, 2 * RADIUS));
+        c.dispose();
+        l.drawImage(corners, 0, 0, null);
         l.dispose();
         g.drawImage(layer, 0, 0, null);
     }
