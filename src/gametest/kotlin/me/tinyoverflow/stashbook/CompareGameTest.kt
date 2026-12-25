@@ -47,6 +47,7 @@ class CompareGameTest : FabricClientGameTest {
         context.openBook()
         context.point(100.0, 100.0)
         context.input.scroll(-2.0)
+        context.waitTicks(10)
         context.input.setCursorPos(1.0, 1.0)
         context.shot("$prefix-scrolled")
 

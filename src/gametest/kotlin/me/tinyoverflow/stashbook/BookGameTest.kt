@@ -84,7 +84,7 @@ class BookGameTest : FabricClientGameTest {
 
         context.point(100.0, 100.0)
         context.input.scroll(-2.0)
-        context.waitTick()
+        context.waitTicks(10)
         val left = context.computeOnClient<Int, RuntimeException> { client ->
             val book = client.gui.screen() as BookScreen
             check(book.leftScroll.offset > 0 && book.rightScroll.offset == 0) { "links: ${book.leftScroll.offset}/${book.rightScroll.offset}" }
@@ -92,7 +92,7 @@ class BookGameTest : FabricClientGameTest {
         }
         context.point(290.0, 100.0)
         context.input.scroll(-1.0)
-        context.waitTick()
+        context.waitTicks(10)
         context.book { check(it.leftScroll.offset == left && it.rightScroll.offset > 0) { "rechts: ${it.leftScroll.offset}/${it.rightScroll.offset}" } }
         context.takeScreenshot("book-scrolled")
     }
