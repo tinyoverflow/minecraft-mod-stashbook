@@ -1,10 +1,11 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Pen
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.Sorting
-import io.github.tinyoverflow.stashbook.client.skin.Design
-import io.github.tinyoverflow.stashbook.client.skin.Skins
-import io.github.tinyoverflow.stashbook.core.wrapText
 import kotlin.reflect.KMutableProperty0
 
 /** Links die Kategorien, rechts deren Optionen. Jede Änderung wird sofort gespeichert. */
@@ -27,7 +28,7 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         section(pen, "stashbook.settings.section.stored", 109)
         for (category in Category.entries) {
             val area = area(category)
-            if (category == this.category) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            if (category == this.category) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             pen.text(labels.tr(category.key), area.x + 8, area.y + 4, colors.text, colors.shadow)
         }
         pen.heading(labels.tr(category.key), 294)
@@ -68,11 +69,11 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         for (design in Design.entries) {
             val area = area(design)
             val key = "stashbook.settings.design.${design.name.lowercase()}"
-            if (design == Skins.design) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            if (design == Skins.getDesign()) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             pen.text(labels.tr(key), area.x + 6, area.y + 4, colors.text, colors.shadow)
             pen.text(labels.tr("$key.hint"), area.x + 6, area.y + 14, colors.muted, colors.shadow)
         }
-        if (Skins.design == Design.PACK && Skins.serverOverride) {
+        if (Skins.getDesign() == Design.PACK && Skins.isServerOverride()) {
             pen.paragraph(labels.tr("stashbook.settings.design.server_override"), 208, 124, colors.heading)
         }
     }
@@ -85,7 +86,7 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         return when (category) {
             Category.CAPTURE -> flip(AUTO_BUTTON, Settings::autoTrack, x, y) || flip(BOOKMARK_BUTTON, Settings::showBookmark, x, y)
             Category.LOOK -> {
-                Settings.design = Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false
+                Skins.setDesign(Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false)
                 Settings.save()
                 true
             }
@@ -131,12 +132,3 @@ class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private v
         fun area(category: Category) = Area(14, category.y, 176, 16)
     }
 }
-
-/** Überschrift oben auf einer Seite. */
-internal fun Pen.heading(text: String, center: Int) {
-    textCenter(text, center, 13, skin.page.heading, skin.page.shadow)
-    line(center - 61, 23, 122, skin.page.line)
-}
-
-internal fun Pen.paragraph(text: String, x: Int, y: Int, color: Int, maxLines: Int = 5) =
-    wrapText(text, 172, measure, maxLines).forEachIndexed { i, line -> text(line, x, y + i * 10, color, skin.page.shadow) }

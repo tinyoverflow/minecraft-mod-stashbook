@@ -1,5 +1,7 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Pen
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
@@ -62,14 +64,14 @@ class StatisticsPage(private val labels: Labels, private val locate: (ItemKey) -
         val colors = pen.skin.page
         val hovered = pen.hovers(area)
         if (hovered) {
-            pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             pen.tooltip = listOf(Component.literal(labels.name(total.item)), Component.literal(labels.count(total.count)))
         }
-        val pose = pen.g.pose()
+        val pose = pen.graphics.pose()
         pose.pushMatrix()
         pose.translate(area.x + (area.w - 16 * size) / 2f, area.y + 3f)
         pose.scale(size.toFloat(), size.toFloat())
-        pen.g.fakeItem(labels.stack(total.item), 0, 0)
+        pen.graphics.fakeItem(labels.stack(total.item), 0, 0)
         pose.popMatrix()
         val count = labels.count(total.count).takeIf { pen.font.width(it) <= area.w } ?: labels.shortCount(total.count)
         pen.textCenter(count, area.x + area.w / 2, area.y + 16 * size + 6, colors.number, colors.shadow)
@@ -88,7 +90,7 @@ class StatisticsPage(private val labels: Labels, private val locate: (ItemKey) -
         section(pen, "stashbook.statistics.recent", 208, 102)
         recent.forEachIndexed { i, hit ->
             val area = recentArea(i)
-            if (pen.hovers(area)) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            if (pen.hovers(area)) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             pen.containerRow(labels, hit, area, colors, labels.fillTexts(hit))
         }
     }

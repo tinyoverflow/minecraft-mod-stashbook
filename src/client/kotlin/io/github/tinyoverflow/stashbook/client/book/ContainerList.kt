@@ -1,9 +1,12 @@
 package io.github.tinyoverflow.stashbook.client.book
 
-import io.github.tinyoverflow.stashbook.client.skin.SkinColors
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Pen
+import io.github.tinyoverflow.bookbinder.api.ScrollArea
+import io.github.tinyoverflow.bookbinder.api.SkinColors
+import io.github.tinyoverflow.bookbinder.api.TextLayout
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
-import io.github.tinyoverflow.stashbook.core.fitText
 import net.minecraft.network.chat.Component
 
 /** Behälter unter Überschriften je Welt, einer ist ausgewählt. [onPanel] steht für die Liste auf der rechten Seite. */
@@ -52,16 +55,16 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
         val y = view.y + 1 + row.y - scroll.offset
         if (y + row.height <= view.y || y >= view.y + view.h) return
         val x = view.x
-        val w = view.w - if (scroll.scrolls) 9 else 0
+        val w = view.w - if (scroll.canScroll()) 9 else 0
         val colors = if (onPanel) pen.skin.list else pen.skin.page
         val hit = row.hit
         if (hit == null) {
-            pen.text(fitText(row.title, w - 8 - Pen.PLAYER_WIDTH, pen.measure), x + 2, y + 1, colors.heading, colors.shadow)
+            pen.text(TextLayout.fit(row.title, w - 8 - PLAYER_WIDTH, pen::measure), x + 2, y + 1, colors.heading, colors.shadow)
             pen.line(x + 2, y + 11, w - 4, colors.line)
             if (row.here) pen.player(x + w - 4, y + 11, labels.tr("stashbook.world.here"))
             return
         }
-        if (hit == selected) pen.skin.selection(pen.g, x, y, w, ROW, onList = onPanel)
+        if (hit == selected) pen.skin.selection(pen.graphics, x, y, w, ROW, onPanel)
         pen.containerRow(labels, hit, Area(x, y, w, ROW), colors, texts(hit), clip = view)
     }
 
@@ -86,11 +89,13 @@ class RowTexts(val count: String, val details: String, val tooltip: List<String>
 internal fun Pen.containerRow(labels: Labels, hit: Hit, area: Area, colors: SkinColors, text: RowTexts, clip: Area = area) {
     val container = hit.container
     val name = labels.name(container)
-    val (x, y, w) = area
-    g.fakeItem(labels.icon(container.kind), x + 3, y + 3)
-    text(fitText(name, w - 31 - font.width(text.count), measure), x + 23, y + 3, colors.text, colors.shadow)
+    val x = area.x
+    val y = area.y
+    val w = area.w
+    graphics.fakeItem(labels.icon(container.kind), x + 3, y + 3)
+    text(TextLayout.fit(name, w - 31 - font.width(text.count), ::measure), x + 23, y + 3, colors.text, colors.shadow)
     textRight(text.count, x + w - 4, y + 3, colors.number, colors.shadow)
-    text(fitText(text.details, w - 27, measure), x + 23, y + 12, colors.muted, colors.shadow)
+    text(TextLayout.fit(text.details, w - 27, ::measure), x + 23, y + 12, colors.muted, colors.shadow)
     if (hovers(clip) && hovers(area)) {
         val where = listOfNotNull(labels.kind(container.kind), labels.coordinates(hit)).joinToString(" · ")
         tooltip = (listOf(name, where) + text.tooltip)

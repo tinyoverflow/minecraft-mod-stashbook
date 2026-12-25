@@ -1,10 +1,14 @@
 package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.BookmarkButton
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.Settings
-import io.github.tinyoverflow.stashbook.client.skin.Design
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.name
+import kotlin.io.path.writeText
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -13,14 +17,13 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.ContainerInput
 import java.nio.file.Files
-import kotlin.io.path.name
-import kotlin.io.path.writeText
 
 /** Lesezeichen an echten Behältern und die Einstellungen dazu. */
 class BookmarkGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
         settingsFile(context)
+        adoptsOldDesign(context)
         context.worldBuilder().create().use { game ->
             context.platform(game)
             context.window(1680, 944, 4)
@@ -133,20 +136,35 @@ class BookmarkGameTest : FabricClientGameTest {
     private fun settingsFile(context: ClientGameTestContext) = context.onClient {
         val file = Settings.file
         Settings.autoTrack = true
-        Settings.design = Design.DARK
         Settings.save()
         Settings.autoTrack = false
-        Settings.design = Design.LIGHT
         Settings.load()
-        check(Settings.autoTrack && Settings.design == Design.DARK) { "Einstellungen gehen verloren" }
-
-        file.writeText("""{"autoTrack": true, "design": "GOLD"}""")
-        Settings.load()
-        check(Settings.autoTrack && Settings.design == Design.LIGHT) { "Unbekanntes Design" }
+        check(Settings.autoTrack) { "Einstellungen gehen verloren" }
 
         file.writeText("{kaputt")
         Settings.load()
-        check(!Settings.autoTrack && Settings.design == Design.LIGHT) { "Keine Standardwerte" }
+        check(!Settings.autoTrack) { "Keine Standardwerte" }
         check(Files.list(file.parent).use { all -> all.anyMatch { it.name == "stashbook.json.broken" } }) { "Kaputte Datei nicht aufgehoben" }
+    }
+
+    /** Bis 0.3.0 stand das Design in den Einstellungen von Stashbook, seitdem gilt es für alle Mods mit Bookbinder. */
+    private fun adoptsOldDesign(context: ClientGameTestContext) = context.onClient {
+        val file = Settings.file
+        fun adopted(design: String): Design? {
+            var adopted: Design? = null
+            file.writeText("""{"autoTrack": true, "design": "$design"}""")
+            Settings.load { adopted = it }
+            check(Settings.autoTrack) { "Übrige Werte gehen verloren" }
+            return adopted
+        }
+        check(adopted("DARK") == Design.DARK) { "Design nicht übernommen" }
+        check(adopted("GOLD") == null) { "Unbekanntes Design übernommen" }
+
+        Skins.setDesign(Design.LIGHT)
+        file.writeText("""{"design": "DARK"}""")
+        Settings.load()
+        check(Skins.getDesign() == Design.LIGHT) { "Neue Wahl überschrieben" }
+        file.deleteExisting()
+        Settings.load()
     }
 }

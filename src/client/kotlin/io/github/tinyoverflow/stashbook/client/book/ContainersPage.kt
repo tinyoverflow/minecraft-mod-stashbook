@@ -1,12 +1,14 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Pen
 import io.github.tinyoverflow.stashbook.core.Hit
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.StoredContainer
 
 /** Links alle Behälter nach Welt, rechts der Inhalt des gewählten. */
 class ContainersPage(private val labels: Labels, private val find: ((StoredContainer) -> Boolean) -> List<HitGroup>) {
-    private val list = ContainerList(labels, Area(14, 48, 176, 146), barX = 185, onPanel = false)
+    private val list = ContainerList(labels, Area(14, 48, 176, 146), 185, onPanel = false)
     var query = ""
         private set
     var contents: ContentsPage? = null

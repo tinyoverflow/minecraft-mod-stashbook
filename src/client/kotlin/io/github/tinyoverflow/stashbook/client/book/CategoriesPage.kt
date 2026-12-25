@@ -1,11 +1,14 @@
 package io.github.tinyoverflow.stashbook.client.book
 
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Pen
+import io.github.tinyoverflow.bookbinder.api.ScrollArea
+import io.github.tinyoverflow.bookbinder.api.TextLayout
 import io.github.tinyoverflow.stashbook.client.ItemCategories
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.ItemGroup
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.ItemTotal
-import io.github.tinyoverflow.stashbook.core.fitText
 import io.github.tinyoverflow.stashbook.core.groupedBy
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.CreativeModeTab
@@ -14,8 +17,8 @@ import net.minecraft.world.item.Items
 
 /** Links die Gruppen des Kreativmenüs, rechts deren Gegenstände, beides nach Menge. */
 class CategoriesPage(private val labels: Labels, private val locate: (ItemKey) -> List<HitGroup>) {
-    val leftScroll = ScrollArea(Area(14, 30, 176, 162), barX = 185)
-    val rightScroll = ScrollArea(Area(206, 30, 176, 162), barX = 377)
+    val leftScroll = ScrollArea(Area(14, 30, 176, 162), 185)
+    val rightScroll = ScrollArea(Area(206, 30, 176, 162), 377)
     var groups: List<ItemGroup<CreativeModeTab?>> = emptyList()
         private set
     var selected: ItemGroup<CreativeModeTab?>? = null
@@ -55,7 +58,7 @@ class CategoriesPage(private val labels: Labels, private val locate: (ItemKey) -
         val colors = pen.skin.page
         rows(pen, leftScroll, groups.size) { i, area ->
             val group = groups[i]
-            if (group === selected) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            if (group === selected) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             row(pen, area, group.key?.iconItem ?: OTHER, name(group), group.count)
         }
         val kinds = labels.counted("stashbook.items", groups.sumOf { it.items.size }.toLong())
@@ -68,16 +71,16 @@ class CategoriesPage(private val labels: Labels, private val locate: (ItemKey) -
         pen.heading(name(group), 294)
         rows(pen, rightScroll, group.items.size) { i, area ->
             val total = group.items[i]
-            if (pen.hovers(rightScroll.view) && pen.hovers(area)) pen.skin.selection(pen.g, area.x, area.y, area.w, area.h, onList = false)
+            if (pen.hovers(rightScroll.view) && pen.hovers(area)) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
             row(pen, area, labels.stack(total.item), labels.name(total.item), total.count)
         }
         val kinds = labels.counted("stashbook.items", group.items.size.toLong())
         pen.text(labels.tr("stashbook.search.sorted", kinds), 208, 199, colors.muted, colors.shadow)
     }
 
-    private inline fun rows(pen: Pen, scroll: ScrollArea, count: Int, draw: (Int, Area) -> Unit) {
+    private fun rows(pen: Pen, scroll: ScrollArea, count: Int, draw: (Int, Area) -> Unit) {
         val view = scroll.view
-        val w = view.w - if (scroll.scrolls) 8 else 0
+        val w = view.w - if (scroll.canScroll()) 8 else 0
         pen.clip(view) {
             for (i in 0 until count) {
                 val y = view.y + i * ROW - scroll.offset
@@ -91,8 +94,8 @@ class CategoriesPage(private val labels: Labels, private val locate: (ItemKey) -
         val colors = pen.skin.page
         val number = labels.count(count)
         val end = area.x + area.w - 4
-        val shown = fitText(name, area.w - 33 - pen.font.width(number), pen.measure)
-        pen.g.fakeItem(icon, area.x + 3, area.y + 1)
+        val shown = TextLayout.fit(name, area.w - 33 - pen.font.width(number), pen::measure)
+        pen.graphics.fakeItem(icon, area.x + 3, area.y + 1)
         pen.text(shown, area.x + 23, area.y + 5, colors.text, colors.shadow)
         pen.textRight(number, end, area.y + 5, colors.number, colors.shadow)
         pen.leader(area.x + 27 + pen.font.width(shown), end - pen.font.width(number) - 3, area.y + 11)

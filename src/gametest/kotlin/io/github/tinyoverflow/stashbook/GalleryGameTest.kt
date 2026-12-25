@@ -1,5 +1,7 @@
 package io.github.tinyoverflow.stashbook
 
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.Marker
 import io.github.tinyoverflow.stashbook.client.Session
@@ -8,7 +10,6 @@ import io.github.tinyoverflow.stashbook.client.Sorting
 import io.github.tinyoverflow.stashbook.client.WorldProbe
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.Capture
 import io.github.tinyoverflow.stashbook.core.Hit
@@ -16,6 +17,10 @@ import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.Place
 import io.github.tinyoverflow.stashbook.core.SlotEntry
 import io.github.tinyoverflow.stashbook.core.StorageKind
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.name
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -25,10 +30,6 @@ import java.time.Instant
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
-import kotlin.io.path.copyTo
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteIfExists
-import kotlin.io.path.name
 
 /**
  * Englische Bilder für die Projektseite. Läuft nur, wenn STASHBOOK_GALLERY auf den Zielordner zeigt,
@@ -65,10 +66,10 @@ class GalleryGameTest : FabricClientGameTest {
             shot("statistics")
             open(context, Tab.SETTINGS)
             shot("settings")
-            Settings.design = Design.DARK
+            Skins.setDesign(Design.DARK)
             open(context, Tab.SEARCH)
             shot("dark")
-            Settings.design = Design.LIGHT
+            Skins.setDesign(Design.LIGHT)
             context.closeScreen()
 
             context.openAt(0, 4)

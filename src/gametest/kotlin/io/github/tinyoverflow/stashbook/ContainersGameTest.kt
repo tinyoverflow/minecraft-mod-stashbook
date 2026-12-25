@@ -1,10 +1,11 @@
 package io.github.tinyoverflow.stashbook
 
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.HitGroup
 import io.github.tinyoverflow.stashbook.core.Stash
@@ -20,11 +21,11 @@ class ContainersGameTest : FabricClientGameTest {
         context.worldBuilder().create().use {
             context.window(1680, 944, 4)
             for (design in Design.entries) {
-                Settings.design = design
+                Skins.setDesign(design)
                 open(context)
                 context.takeScreenshot("containers-${design.name.lowercase()}")
             }
-            Settings.design = Design.LIGHT
+            Skins.setDesign(Design.LIGHT)
             groups(context)
             filter(context)
             queriesPerTab(context)

@@ -1,13 +1,14 @@
 package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.ContainerWatch
 import io.github.tinyoverflow.stashbook.client.ItemData
 import io.github.tinyoverflow.stashbook.client.ItemTraits
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import io.github.tinyoverflow.stashbook.core.Place
@@ -29,7 +30,7 @@ import java.time.Instant
 class StoredBookGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
-        Settings.design = Design.LIGHT
+        Skins.setDesign(Design.LIGHT)
         val save = context.worldBuilder().create().use { game ->
             context.window(1680, 944, 4)
             context.platform(game)

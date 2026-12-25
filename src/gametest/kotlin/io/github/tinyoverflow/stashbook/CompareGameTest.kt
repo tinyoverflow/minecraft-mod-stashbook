@@ -1,10 +1,10 @@
 package io.github.tinyoverflow.stashbook
 
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
-import io.github.tinyoverflow.stashbook.client.skin.Skins
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 
@@ -14,11 +14,11 @@ class CompareGameTest : FabricClientGameTest {
         context.useGerman()
         context.worldBuilder().create().use {
             for (design in Design.entries) {
-                Skins.design = design
+                Skins.setDesign(design)
                 shoot(context, "compare-${design.name.lowercase()}")
             }
         }
-        Skins.design = Design.LIGHT
+        Skins.setDesign(Design.LIGHT)
     }
 
     private fun shoot(context: ClientGameTestContext, prefix: String) {

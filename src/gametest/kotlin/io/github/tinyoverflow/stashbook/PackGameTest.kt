@@ -1,17 +1,17 @@
 package io.github.tinyoverflow.stashbook
 
-import io.github.tinyoverflow.stashbook.client.skin.Design
-import io.github.tinyoverflow.stashbook.client.skin.PackSkin
-import io.github.tinyoverflow.stashbook.client.skin.Skins
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.fabricmc.loader.api.FabricLoader
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
+import io.github.tinyoverflow.bookbinder.internal.PackSkin
 import kotlin.io.path.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.loader.api.FabricLoader
 
 /** Fotografiert das Buch mit jedem Resource Pack aus dem Ordner STASHBOOK_TEST_PACKS. Ohne die Variable passiert nichts. */
 class PackGameTest : FabricClientGameTest {
@@ -30,10 +30,10 @@ class PackGameTest : FabricClientGameTest {
             val before = context.computeOnClient<List<String>, RuntimeException> { it.resourcePackRepository.selectedIds.toList() }
             for (pack in packs) {
                 context.select(before + "file/${pack.name}")
-                context.onClient { check(!Skins.serverOverride) { "${pack.name} gilt als Server-Pack" } }
+                context.onClient { check(!Skins.isServerOverride()) { "${pack.name} gilt als Server-Pack" } }
                 val name = pack.nameWithoutExtension.lowercase().replace(Regex("[^a-z0-9]+"), "-")
                 for (design in Design.entries) {
-                    Skins.design = design
+                    Skins.setDesign(design)
                     context.designShots("pack-$name-${design.name.lowercase()}")
                 }
                 context.closeScreen()
@@ -45,7 +45,7 @@ class PackGameTest : FabricClientGameTest {
             }
             context.select(before)
         }
-        Skins.design = Design.LIGHT
+        Skins.setDesign(Design.LIGHT)
     }
 
     private fun ClientGameTestContext.select(ids: List<String>) {

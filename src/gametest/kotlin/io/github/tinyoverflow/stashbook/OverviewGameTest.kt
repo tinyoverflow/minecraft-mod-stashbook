@@ -1,12 +1,13 @@
 package io.github.tinyoverflow.stashbook
 
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.ItemCategories
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.ContentsPage
 import io.github.tinyoverflow.stashbook.client.book.StatisticsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.ItemKey
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -25,13 +26,13 @@ class OverviewGameTest : FabricClientGameTest {
             game.server.runCommand("gamemode creative @a")
             context.waitFor { it.player!!.isCreative }
             for (design in Design.entries) {
-                Settings.design = design
+                Skins.setDesign(design)
                 for (tab in listOf(Tab.SEARCH, Tab.CATEGORIES, Tab.STATISTICS)) {
                     open(context, tab)
                     context.takeScreenshot("overview-${tab.name.lowercase()}-${design.name.lowercase()}")
                 }
             }
-            Settings.design = Design.LIGHT
+            Skins.setDesign(Design.LIGHT)
             grid(context)
             categories(context)
             statistics(context)

@@ -1,28 +1,29 @@
 package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
+import io.github.tinyoverflow.bookbinder.api.Area
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
 import io.github.tinyoverflow.stashbook.client.BookmarkButton
 import io.github.tinyoverflow.stashbook.client.Session
 import io.github.tinyoverflow.stashbook.client.Settings
 import io.github.tinyoverflow.stashbook.client.StashStore
 import io.github.tinyoverflow.stashbook.client.WorldProbe
-import io.github.tinyoverflow.stashbook.client.book.Area
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.DataPage
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage.Category
 import io.github.tinyoverflow.stashbook.client.book.WorldsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
 import io.github.tinyoverflow.stashbook.core.BlockPoint
 import io.github.tinyoverflow.stashbook.core.StorageKind
+import kotlin.io.path.name
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.fabricmc.loader.api.FabricLoader
 import java.nio.file.Files
-import kotlin.io.path.name
 
 /** Kategorien, Welten und Löschen. */
 class SettingsGameTest : FabricClientGameTest {
@@ -56,11 +57,11 @@ class SettingsGameTest : FabricClientGameTest {
             context.takeScreenshot("settings-${category.name.lowercase()}")
         }
         for (design in listOf(Design.DARK, Design.PACK)) {
-            Settings.design = design
+            Skins.setDesign(design)
             open(context, Category.WORLDS)
             context.takeScreenshot("settings-worlds-${design.name.lowercase()}")
         }
-        Settings.design = Design.LIGHT
+        Skins.setDesign(Design.LIGHT)
     }
 
     private fun hiddenBookmark(context: ClientGameTestContext, game: TestSingleplayerContext) {

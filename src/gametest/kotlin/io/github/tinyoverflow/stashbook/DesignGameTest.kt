@@ -1,13 +1,14 @@
 package io.github.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
+import io.github.tinyoverflow.bookbinder.api.Design
+import io.github.tinyoverflow.bookbinder.api.Skins
+import io.github.tinyoverflow.bookbinder.internal.PackSkin
+import io.github.tinyoverflow.bookbinder.internal.PaperSkin
+import io.github.tinyoverflow.bookbinder.internal.SkinManager
 import io.github.tinyoverflow.stashbook.client.book.BookScreen
 import io.github.tinyoverflow.stashbook.client.book.BookScreen.Tab
 import io.github.tinyoverflow.stashbook.client.book.SettingsPage
-import io.github.tinyoverflow.stashbook.client.skin.Design
-import io.github.tinyoverflow.stashbook.client.skin.PackSkin
-import io.github.tinyoverflow.stashbook.client.skin.PaperSkin
-import io.github.tinyoverflow.stashbook.client.skin.Skins
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -36,7 +37,7 @@ class DesignGameTest : FabricClientGameTest {
             settingsIgnoreTyping(context)
             commandsStayLocal(context)
         }
-        Skins.design = Design.LIGHT
+        Skins.setDesign(Design.LIGHT)
     }
 
     /** Icons sollen weder den Einband noch den Rand ihres Reiters berühren. */
@@ -57,7 +58,7 @@ class DesignGameTest : FabricClientGameTest {
         for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
             val row = SettingsPage.area(design)
             context.click(row.centerX, row.centerY)
-            context.onClient { check(Skins.design == design) { "$design erwartet, ist ${Skins.design}" } }
+            context.onClient { check(Skins.getDesign() == design) { "$design erwartet, ist ${Skins.getDesign()}" } }
         }
         context.click(BookScreen.tabArea(Tab.SEARCH).centerX, BookScreen.tabArea(Tab.SEARCH).centerY)
         context.input.typeChars("quarz")
@@ -67,7 +68,7 @@ class DesignGameTest : FabricClientGameTest {
 
     private fun screenshots(context: ClientGameTestContext) {
         for (design in listOf(Design.DARK, Design.PACK)) {
-            Skins.design = design
+            Skins.setDesign(design)
             context.designShots("book-${design.name.lowercase()}")
             context.window(640, 480, 2)
             context.openBook()
@@ -77,7 +78,7 @@ class DesignGameTest : FabricClientGameTest {
     }
 
     private fun survivesReload(context: ClientGameTestContext) {
-        Skins.design = Design.PACK
+        Skins.setDesign(Design.PACK)
         context.openBook()
         val before = Skins.active()
         // Auf halben Pixeln zeigen die Kachelgrenzen der Pack-Texturen helle Linien.
@@ -96,8 +97,8 @@ class DesignGameTest : FabricClientGameTest {
     private fun ignoresServerPack(context: ClientGameTestContext) {
         for (source in listOf(PackSource.SERVER, PackSource.WORLD)) {
             context.onClient { client ->
-                Skins.reload(foreignSlot(client.resourceManager, source))
-                check(Skins.serverOverride && Skins.active() is PaperSkin) { "Server-Pack wird benutzt" }
+                SkinManager.reload(foreignSlot(client.resourceManager, source))
+                check(Skins.isServerOverride() && Skins.active() is PaperSkin) { "Server-Pack wird benutzt" }
             }
         }
         context.openBook()
@@ -105,8 +106,8 @@ class DesignGameTest : FabricClientGameTest {
         context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-server-pack")
         context.onClient {
-            Skins.reload(it.resourceManager)
-            check(!Skins.serverOverride && Skins.active() is PackSkin) { "Schutz bleibt nach dem Verlassen aktiv" }
+            SkinManager.reload(it.resourceManager)
+            check(!Skins.isServerOverride() && Skins.active() is PackSkin) { "Schutz bleibt nach dem Verlassen aktiv" }
         }
     }
 
@@ -114,14 +115,14 @@ class DesignGameTest : FabricClientGameTest {
     private fun survivesBrokenPack(context: ClientGameTestContext) {
         context.onClient { client ->
             val real = client.resourceManager
-            Skins.reload(object : ResourceManager by real {
+            SkinManager.reload(object : ResourceManager by real {
                 override fun getResource(id: Identifier): Optional<Resource> = real.getResource(id).map { resource ->
                     if (id.path != "textures/gui/sprites/popup/background.png") return@map resource
                     Resource(resource.source(), { resource.open() }, { ResourceMetadata.fromJsonStream("{ kaputt".byteInputStream()) })
                 }
             })
             check(Skins.active() is PaperSkin) { "Kaputtes Pack wird benutzt" }
-            Skins.reload(real)
+            SkinManager.reload(real)
             check(Skins.active() is PackSkin) { "Pack-Design kommt nicht zurück" }
         }
     }
