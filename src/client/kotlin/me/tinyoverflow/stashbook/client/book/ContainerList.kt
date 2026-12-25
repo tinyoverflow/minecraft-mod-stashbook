@@ -1,6 +1,7 @@
 package me.tinyoverflow.stashbook.client.book
 
 import me.tinyoverflow.bookbinder.api.Area
+import me.tinyoverflow.bookbinder.api.BookGround
 import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.ScrollArea
 import me.tinyoverflow.bookbinder.api.SkinColors
@@ -14,7 +15,7 @@ class ContainerList(private val labels: Labels, view: Area, barX: Int, private v
     /** Überschrift oder Behälter. [here] heißt: In dieser Welt ist der Spieler. */
     private class Row(val y: Int, val height: Int, val title: String, val here: Boolean, val hit: Hit?)
 
-    val scroll = ScrollArea(view, barX)
+    val scroll = ScrollArea(view, barX).setGround(if (onPanel) BookGround.LIST else BookGround.PAGE)
     var groups: List<HitGroup> = emptyList()
         private set
     var selected: Hit? = null
