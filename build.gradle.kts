@@ -49,11 +49,19 @@ if (releaseTag != null) {
     }
 }
 
+repositories {
+    mavenLocal { content { includeGroup("io.github.tinyoverflow") } }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
     implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     implementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
+
+    val bookbinder = "io.github.tinyoverflow:bookbinder:${prop("bookbinder_version")}"
+    implementation(bookbinder)
+    include(bookbinder)
 
     testImplementation(kotlin("test"))
 }
@@ -75,8 +83,10 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.processResources {
     val version = project.version.toString()
+    val bookbinder = prop("bookbinder_version")
     inputs.property("version", version)
-    filesMatching("fabric.mod.json") { expand("version" to version) }
+    inputs.property("bookbinder", bookbinder)
+    filesMatching("fabric.mod.json") { expand("version" to version, "bookbinder" to bookbinder) }
 }
 
 tasks.jar { from("COPYING", "COPYING.LESSER") }
