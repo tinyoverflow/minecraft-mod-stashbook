@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Text stashbook.statistics.stock}">
+    <Column Gap="4">
+        <Repeat Items="{Binding figures}" Gap="2">
+            <Row Gap="3">
+                <TextLine Text="{Binding name}"/>
+                <Leader/>
+                <TextLine Text="{Binding value}" Style="Number"/>
+            </Row>
+        </Repeat>
+        <Spacer Size="4"/>
+        <my:section Title="{Text stashbook.statistics.recent}"/>
+        <EntryView Name="recent" Items="{Binding recent}" Select="{Binding openContainer}" Height="*">
+            <Entry Tooltip="{Binding tooltip}">
+                <my:container_row/>
+            </Entry>
+        </EntryView>
+    </Column>
+</Page>

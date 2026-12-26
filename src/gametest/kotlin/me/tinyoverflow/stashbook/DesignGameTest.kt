@@ -56,8 +56,7 @@ class DesignGameTest : FabricClientGameTest {
         context.category(SettingsPage.Category.LOOK)
         context.takeScreenshot("settings-light")
         for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
-            val row = SettingsPage.area(design)
-            context.click(row.centerX, row.centerY)
+            context.clickRightEntry("looks") { it.settings.looks.first { look -> look.design == design } }
             context.onClient { check(Skins.getDesign() == design) { "$design erwartet, ist ${Skins.getDesign()}" } }
         }
         context.click(BookScreen.tabArea(Tab.SEARCH).centerX, BookScreen.tabArea(Tab.SEARCH).centerY)
@@ -167,7 +166,7 @@ internal fun ClientGameTestContext.designShots(prefix: String) {
     input.typeChars("kupfer")
     waitTick()
     takeScreenshot("$prefix-list")
-    click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+    clickRight("contents")
     input.setCursorPos(1.0, 1.0)
     takeScreenshot("$prefix-contents")
     for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS, Tab.SETTINGS)) {

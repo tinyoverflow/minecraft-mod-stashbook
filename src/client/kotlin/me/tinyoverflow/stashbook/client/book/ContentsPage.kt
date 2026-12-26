@@ -1,81 +1,56 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
-import me.tinyoverflow.bookbinder.api.ButtonStyle
-import me.tinyoverflow.bookbinder.api.Pen
-import me.tinyoverflow.bookbinder.api.TextLayout
-import me.tinyoverflow.bookbinder.api.widget.ItemGrid
-import me.tinyoverflow.stashbook.client.Marker
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.ItemKey
+import me.tinyoverflow.stashbook.core.SlotEntry
+import me.tinyoverflow.stashbook.core.StoredContainer
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
-/**
- * Rechte Seite mit allen Plätzen eines Behälters, wie sie beim letzten Öffnen aussahen.
- * [wanted] ist hervorgehoben, ohne sind alle Plätze gleich. [back] zeigt den Pfeil zurück.
- */
-class ContentsPage(private val labels: Labels, val hit: Hit, private val wanted: ItemKey?, private val back: Boolean) {
-    val container = hit.container
-    private val slots = container.slots.associateBy { it.slot }
-    private val stacks = slots.mapValues { labels.stack(it.value) }
-    private val grid = ItemGrid(GRID) {}.apply { setItems((0 until container.size).map(::slot)) }
+/** Hinter `contents.xml`: rechts alle Plätze eines Behälters, wie sie beim letzten Öffnen aussahen. [back] zeigt den Pfeil zurück. */
+class ContentsPage(private val labels: Labels, private val actions: BookActions, val back: Boolean) {
+    /** Ein Platz. Ohne gesuchtes Item sind alle gleich. */
+    class Slot(private val entry: SlotEntry?, wanted: ItemKey?, private val labels: Labels) {
+        val item: ItemStack = entry?.let(labels::stack) ?: ItemStack.EMPTY
+        val count: String = entry?.count?.takeIf { it > 1 }?.toString().orEmpty()
+        val highlighted: Boolean = entry != null && wanted != null && (entry.item == wanted || entry.packed(wanted) > 0)
+        val faded: Boolean = wanted != null && !highlighted
+        val tooltip: List<Component> by lazy { entry?.let { labels.tooltip(item, it.item) }.orEmpty() }
+    }
 
-    /** Der zweite Klick auf „Aus dem Buch entfernen“ gilt. */
-    var removeConfirmed = false
+    var hit: Hit? = null
         private set
-    private var removeAsked = false
-    private val subtitle = listOfNotNull(labels.kind(container.kind), labels.place(hit)).joinToString(" · ")
+    val container: StoredContainer? get() = hit?.container
+    var slots: List<Slot> = emptyList()
+        private set
 
-    fun draw(pen: Pen, delta: Float) {
-        val colors = pen.skin.page
-        if (back) pen.button(BookScreen.BACK_BUTTON, "<")
-        val x = if (back) 226 else 207
-        val name = labels.name(container)
-        val shown = TextLayout.fit(name, 362 - x, pen::measure)
-        pen.graphics.fakeItem(labels.icon(container.kind), x, 10)
-        pen.text(shown, x + 20, 10, colors.text, colors.shadow)
-        pen.text(TextLayout.fit(subtitle, 362 - x, pen::measure), x + 20, 20, colors.muted, colors.shadow)
-        if (shown != name && pen.hovers(Area(x, 9, 382 - x, 20))) pen.tooltip = listOf(Component.literal(name))
-        pen.line(206, 31, 176, colors.line)
+    val present: Boolean get() = hit != null
+    val icon: ItemStack get() = container?.let { labels.icon(it.kind) } ?: ItemStack.EMPTY
+    val name: String get() = container?.let(labels::name).orEmpty()
+    val subtitle: String get() = hit?.let { listOfNotNull(labels.kind(it.container.kind), labels.place(it)).joinToString(" · ") }.orEmpty()
+    val seen: String get() = container?.let { labels.seenExactly(it.lastSeen) }.orEmpty()
+    val filled: String get() = container?.let(labels::filled).orEmpty()
+    val canMark: Boolean get() = hit?.place != null
+    val markLabel: String get() = labels.mark(hit)
 
-        grid.draw(pen, delta)
+    val page: XmlPage = XmlPage.right(StashbookClient.id("contents"), this)
 
-        val info = if (removeAsked) TextLayout.wrap(labels.tr("stashbook.action.remove.hint"), 172, pen::measure, 2)
-        else listOf(labels.seenExactly(container.lastSeen), labels.filled(container))
-        info.forEachIndexed { i, line -> pen.text(line, 208, 163 + i * 10, colors.muted, colors.shadow) }
-        val remove = if (removeAsked) "stashbook.action.remove.confirm" else "stashbook.action.remove"
-        pen.button(REMOVE_BUTTON, labels.tr(remove), if (removeAsked) ButtonStyle.PRIMARY else ButtonStyle.NORMAL, true)
-        val mark = if (container.id == Marker.marked) "stashbook.action.unmark" else "stashbook.action.mark"
-        pen.button(MARK_BUTTON, labels.tr(mark), ButtonStyle.PRIMARY, hit.place != null)
+    /** [wanted] ist hervorgehoben. */
+    fun show(hit: Hit?, wanted: ItemKey?) {
+        this.hit = hit
+        val entries = hit?.container?.slots.orEmpty().associateBy { it.slot }
+        slots = (0 until (hit?.container?.size ?: 0)).map { Slot(entries[it], wanted, labels) }
     }
 
-    fun clickBack(x: Double, y: Double) = back && BookScreen.BACK_BUTTON.contains(x, y)
+    fun close() = actions.closeContents()
 
-    fun stack(slot: Int): ItemStack? = stacks[slot]
-
-    /** Fragt beim ersten Klick nach. Ein Klick woandershin nimmt die Frage zurück. */
-    fun clickRemove(x: Double, y: Double): Boolean {
-        val hit = REMOVE_BUTTON.contains(x, y)
-        removeConfirmed = hit && removeAsked
-        removeAsked = hit
-        return hit
+    fun mark() {
+        hit?.let(actions::mark)
     }
 
-    private fun slot(slot: Int): ItemGrid.Slot {
-        val entry = slots[slot] ?: return ItemGrid.Slot.of(ItemStack.EMPTY)
-        val stack = stacks.getValue(slot)
-        val match = wanted != null && (entry.item == wanted || entry.packed(wanted) > 0)
-        return ItemGrid.Slot.of(stack)
-            .withCount(if (entry.count > 1) entry.count.toString() else "")
-            .withHighlight(match)
-            .withFade(wanted != null && !match)
-            .withTooltip(labels.tooltip(stack, entry.item))
-    }
-
-    companion object {
-        val GRID = Area(206, 36, 176, 122)
-        val REMOVE_BUTTON = BookScreen.CONTENTS_BUTTON
-        val MARK_BUTTON = BookScreen.MARK_BUTTON
+    fun remove() {
+        container?.let(actions::remove)
     }
 }

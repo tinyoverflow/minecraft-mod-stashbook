@@ -7,14 +7,12 @@ import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
+import me.tinyoverflow.stashbook.client.Sorting
 import me.tinyoverflow.stashbook.client.StashStore
 import me.tinyoverflow.stashbook.client.WorldProbe
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.DataPage
-import me.tinyoverflow.stashbook.client.book.SettingsPage
 import me.tinyoverflow.stashbook.client.book.SettingsPage.Category
-import me.tinyoverflow.stashbook.client.book.WorldsPage
 import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.StorageKind
 import kotlin.io.path.name
@@ -76,7 +74,7 @@ class SettingsGameTest : FabricClientGameTest {
         }
         shown(true)
         open(context, Category.CAPTURE)
-        click(context, SettingsPage.BOOKMARK_BUTTON)
+        context.clickRight("bookmark")
         context.onClient {
             Settings.load()
             check(!Settings.showBookmark && !Settings.autoTrack) { "Nicht gespeichert" }
@@ -88,16 +86,16 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun sortRange(context: ClientGameTestContext) {
         open(context, Category.MARKING)
-        click(context, SettingsPage.SORT_BUTTON)
+        context.choose("sort", 1, 2)
         context.onClient {
             Settings.load()
             check(Settings.sortAll) { "Alle Kisten nicht gespeichert" }
         }
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("settings-marking-all")
-        click(context, SettingsPage.SORT_BUTTON)
+        context.choose("sort", 0, 2)
         for (expected in listOf(128, null, 32, 64)) {
-            click(context, SettingsPage.RANGE_BUTTON)
+            context.choose("range", Sorting.RANGES.indexOf(expected), Sorting.RANGES.size)
             context.onClient {
                 Settings.load()
                 check(Settings.sortRange == expected) { "Reichweite: ${Settings.sortRange} statt $expected" }
@@ -110,11 +108,11 @@ class SettingsGameTest : FabricClientGameTest {
         open(context, Category.WORLDS)
         context.input.typeChars("verirrt")
         context.waitTick()
-        context.book { check(it.settings.worlds.field.value.isEmpty()) { "Feld nimmt ohne Klick Eingaben an" } }
+        context.book { check(it.settings.worlds.name.isEmpty()) { "Feld nimmt ohne Klick Eingaben an" } }
         // Zweite Zeile: der Nether.
-        context.click(290.0, 28.0 + 22 + 11)
-        context.book { check(it.settings.worlds.selected == it.settings.worlds.worlds[1]) { "Auswahl: ${it.settings.worlds.selected}" } }
-        click(context, WorldsPage.NAME_FIELD)
+        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
+        context.book { check(it.settings.worlds.selected == it.settings.worlds.rows[1]) { "Auswahl: ${it.settings.worlds.selected}" } }
+        context.clickRight("name")
         context.input.typeChars("Tiefe Hölle")
         context.waitTick()
         context.input.setCursorPos(1.0, 1.0)
@@ -126,8 +124,8 @@ class SettingsGameTest : FabricClientGameTest {
         }
         context.takeScreenshot("containers-named")
         click(context, BookScreen.tabArea(Tab.SETTINGS))
-        context.click(290.0, 28.0 + 22 + 11)
-        click(context, WorldsPage.NAME_FIELD)
+        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
+        context.clickRight("name")
         repeat(12) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
         context.waitTick()
         click(context, BookScreen.tabArea(Tab.CONTAINERS))
@@ -136,17 +134,14 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun deleteWorld(context: ClientGameTestContext) {
         open(context, Category.WORLDS)
-        context.click(290.0, 28.0 + 22 + 11)
+        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
         val before = context.computeOnClient<Int, RuntimeException> { (it.gui.screen() as BookScreen).stock.size }
-        click(context, WorldsPage.DELETE_BUTTON)
+        context.ask("delete")
         context.book { check(it.stock.size == before) { "Ohne Rückfrage gelöscht" } }
         context.takeScreenshot("settings-worlds-confirm")
-        // Eine andere Auswahl verwirft die Rückfrage.
-        context.click(290.0, 28.0 + 11)
-        click(context, WorldsPage.DELETE_BUTTON)
-        context.book { check(it.stock.size == before) { "Rückfrage gilt für die falsche Welt" } }
-        context.click(290.0, 28.0 + 22 + 11)
-        repeat(2) { click(context, WorldsPage.DELETE_BUTTON) }
+        context.dismiss("delete")
+        context.book { check(it.stock.size == before) { "Trotz Abbruch gelöscht" } }
+        context.confirm("delete")
         context.book { book ->
             check(book.stock.size < before && book.settings.worlds.worlds.size == 1) { "Nicht gelöscht: ${book.settings.worlds.worlds}" }
             check(book.stock.any { it.kind == StorageKind.ENDER_CHEST }) { "Endertruhe gelöscht" }
@@ -155,10 +150,11 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun deleteAll(context: ClientGameTestContext) {
         open(context, Category.DATA)
-        click(context, DataPage.DELETE_BUTTON)
+        context.ask("delete")
         context.book { check(!it.isEmpty) { "Ohne Rückfrage gelöscht" } }
         context.takeScreenshot("settings-data-confirm")
-        click(context, DataPage.DELETE_BUTTON)
+        context.dismiss("delete")
+        context.confirm("delete")
         context.book { check(it.isEmpty) { "Nicht gelöscht" } }
         click(context, BookScreen.tabArea(Tab.SEARCH))
         context.book { check(it.results.isEmpty() && it.selected == null) { "Suche zeigt noch ${it.results.size}" } }
@@ -179,7 +175,7 @@ class SettingsGameTest : FabricClientGameTest {
             context.category(category)
         }
         openReal(Category.WORLDS)
-        click(context, WorldsPage.NAME_FIELD)
+        context.clickRight("name")
         context.input.typeChars("Basis")
         context.waitTick()
         context.onClient {
@@ -191,7 +187,7 @@ class SettingsGameTest : FabricClientGameTest {
         fun backups() = Files.list(folder).use { files -> files.map { it.name }.filter { it.endsWith(".bak") }.toList().toSet() }
         val before = backups()
         openReal(Category.DATA)
-        repeat(2) { click(context, DataPage.DELETE_BUTTON) }
+        context.confirm("delete")
         context.onClient {
             Session.flush()
             check(saved().containers.isEmpty() && saved().worlds.single().name == null) { "${saved()}" }
@@ -204,8 +200,7 @@ class SettingsGameTest : FabricClientGameTest {
 }
 
 internal fun ClientGameTestContext.category(category: Category) {
-    val area = SettingsPage.area(category)
-    click(area.centerX, area.centerY)
+    clickLeftEntry("categories") { category }
     input.setCursorPos(1.0, 1.0)
     waitTick()
 }

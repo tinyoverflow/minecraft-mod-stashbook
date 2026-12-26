@@ -6,8 +6,6 @@ import me.tinyoverflow.stashbook.client.ItemCategories
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.ContentsPage
-import me.tinyoverflow.stashbook.client.book.StatisticsPage
 import me.tinyoverflow.stashbook.core.ItemKey
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -68,38 +66,36 @@ class OverviewGameTest : FabricClientGameTest {
         context.point(290.0, 100.0)
         context.input.scroll(-2.0)
         context.waitTick()
-        context.book { check(it.categories.rightScroll.offset > 0 && it.categories.leftScroll.offset == 0) { "Rechte Liste scrollt nicht" } }
+        context.book { check(it.categories.rightScroll!!.offset > 0 && it.categories.leftScroll!!.offset == 0) { "Rechte Liste scrollt nicht" } }
 
-        context.click(100.0, 30.0 + 18 + 9)
-        context.book { check(it.categories.selected === it.categories.groups[1] && it.categories.rightScroll.offset == 0) { "Zweite Gruppe" } }
-        context.click(290.0, 30.0 + 9)
+        context.clickLeftEntry("list") { it.categories.categories[1] }
+        context.book { check(it.categories.selected === it.categories.categories[1] && it.categories.rightScroll!!.offset == 0) { "Zweite Gruppe" } }
+        context.clickRightEntry("list") { it.categories.items[0] }
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("overview-categories-places")
         context.book { check(it.located == it.categories.groups[1].items[0].item) { "Fundorte von ${it.located}" } }
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.clickRight("contents")
         context.book { check(it.opened != null) { "Inhalt öffnet nicht" } }
         // Entfernen führt zurück zu den Fundorten derselben Gruppe.
-        repeat(2) { context.click(ContentsPage.REMOVE_BUTTON.centerX, ContentsPage.REMOVE_BUTTON.centerY) }
+        context.confirm("remove")
         context.book { check(it.opened == null && it.categories.selected != null) { "Nach dem Entfernen: ${it.opened}" } }
         open(context, Tab.CATEGORIES)
-        context.click(290.0, 30.0 + 9)
-        context.click(BookScreen.BACK_BUTTON.centerX, BookScreen.BACK_BUTTON.centerY)
+        context.clickRightEntry("list") { it.categories.items[0] }
+        context.clickRight("back")
         context.book { check(it.located == null) { "Zurück wirkt nicht" } }
     }
 
     private fun statistics(context: ClientGameTestContext) {
         open(context, Tab.STATISTICS)
         context.book { book ->
-            check(book.statistics.most.map { it.item } == book.results.take(4).map { it.item }) { "Meiste: ${book.statistics.most}" }
-            check(book.statistics.least.first() == book.results.last()) { "Wenigste: ${book.statistics.least}" }
+            check(book.statistics.most.map { it.total.item } == book.results.take(4).map { it.item }) { "Meiste: ${book.statistics.most}" }
+            check(book.statistics.least.first().total == book.results.last()) { "Wenigste: ${book.statistics.least}" }
         }
-        val least = StatisticsPage.leastArea(0)
-        context.click(least.centerX, least.centerY)
+        context.clickLeftEntry("least") { it.statistics.least[0] }
         context.book { check(it.located == it.results.last().item) { "Fundorte von ${it.located}" } }
-        context.click(BookScreen.BACK_BUTTON.centerX, BookScreen.BACK_BUTTON.centerY)
-        val recent = StatisticsPage.recentArea(1)
-        context.click(recent.centerX, recent.centerY)
-        context.book { check(it.opened?.id == it.statistics.recent[1].container.id) { "Geöffnet: ${it.opened}" } }
+        context.clickRight("back")
+        context.clickRightEntry("recent") { it.statistics.recent[1] }
+        context.book { check(it.opened?.id == it.statistics.recent[1].hit.container.id) { "Geöffnet: ${it.opened}" } }
     }
 
     /** Buch im Überlebensmodus, danach zum ersten Mal das Kreativmenü mit Operator-Items. */

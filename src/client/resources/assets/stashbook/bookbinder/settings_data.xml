@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" Title="{Text stashbook.settings.data}">
+    <Column Gap="4">
+        <Paragraph Text="{Binding server}" MaxLines="2"/>
+        <TextLine Text="{Binding count}" Style="Muted"/>
+        <Spacer Size="4"/>
+        <Paragraph Text="{Text stashbook.settings.data.hint}" Style="Muted"/>
+        <Spacer/>
+        <ConfirmButton Name="delete" Text="{Text stashbook.settings.data.delete}" Style="Normal" Question="{Text stashbook.settings.delete.confirm}"
+                       Explanation="{Binding warning}" Confirm="{Text stashbook.settings.delete}" Click="{Binding delete}" Enabled="{Binding hasData}" Width="*"/>
+    </Column>
+</Page>

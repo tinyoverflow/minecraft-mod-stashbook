@@ -8,7 +8,6 @@ import me.tinyoverflow.stashbook.client.ItemData
 import me.tinyoverflow.stashbook.client.ItemTraits
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.book.BookScreen
-import me.tinyoverflow.stashbook.client.book.ContentsPage
 import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.Place
@@ -111,8 +110,8 @@ class StoredBookGameTest : FabricClientGameTest {
     private fun contents(context: ClientGameTestContext) {
         pressB(context)
         type(context, "diamant")
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
-        context.point(ContentsPage.GRID.x + 8.0, ContentsPage.GRID.y + 9.0)
+        context.clickRight("contents")
+        context.pointRight("slots", 8.0, 9.0)
         context.takeScreenshot("stored-contents")
         context.book { book ->
             val stack = checkNotNull(book.openedStack(0)) { "Schwert fehlt" }
@@ -124,16 +123,14 @@ class StoredBookGameTest : FabricClientGameTest {
     private fun remove(context: ClientGameTestContext) {
         pressB(context)
         type(context, "diamant")
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
-        val button = ContentsPage.REMOVE_BUTTON
-        context.click(button.centerX, button.centerY)
+        context.clickRight("contents")
+        context.ask("remove")
         context.onClient { check(tracked.size == 1) { "Ohne Rückfrage entfernt" } }
         context.takeScreenshot("stored-remove")
-        // Ein Klick woandershin nimmt die Rückfrage zurück.
-        context.click(300.0, 150.0)
-        context.click(button.centerX, button.centerY)
-        context.onClient { check(tracked.size == 1) { "Rückfrage bleibt nach anderem Klick stehen" } }
-        context.click(button.centerX, button.centerY)
+        // Ein Klick daneben nimmt die Rückfrage zurück.
+        context.dismiss("remove")
+        context.onClient { check(tracked.size == 1) { "Trotz Abbruch entfernt" } }
+        context.confirm("remove")
         context.onClient { check(tracked.isEmpty()) { "Nicht entfernt" } }
         context.book { check(it.opened == null && it.results.isEmpty() && it.query == "diamant") { "Buch zeigt alten Stand" } }
         context.closeScreen()

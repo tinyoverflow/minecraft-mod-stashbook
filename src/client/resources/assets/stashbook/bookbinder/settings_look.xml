@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" Title="{Binding category.title}">
+    <Column Gap="8">
+        <EntryView Name="looks" Items="{Binding looks}" Selected="{Binding look}" Gap="2" Height="Auto">
+            <Entry Title="{Binding title}" Line="{Binding hint}"/>
+        </EntryView>
+        <Paragraph Text="{Text stashbook.settings.design.server_override}" Style="Heading" Visible="{Binding serverOverride}"/>
+    </Column>
+</Page>

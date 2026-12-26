@@ -1,122 +1,75 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
-import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.ScrollArea
-import me.tinyoverflow.bookbinder.api.TextLayout
+import me.tinyoverflow.bookbinder.api.widget.EntryView
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.stashbook.client.ItemCategories
-import me.tinyoverflow.stashbook.core.HitGroup
+import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.ItemGroup
-import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.ItemTotal
 import me.tinyoverflow.stashbook.core.groupedBy
-import net.minecraft.network.chat.Component
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-/** Links die Gruppen des Kreativmenüs, rechts deren Gegenstände, beides nach Menge. */
-class CategoriesPage(private val labels: Labels, private val locate: (ItemKey) -> List<HitGroup>) {
-    val leftScroll = ScrollArea(Area(14, 30, 176, 162), 185)
-    val rightScroll = ScrollArea(Area(206, 30, 176, 162), 377)
-    var groups: List<ItemGroup<CreativeModeTab?>> = emptyList()
-        private set
-    var selected: ItemGroup<CreativeModeTab?>? = null
-        private set
+/**
+ * Hinter `categories.xml` und `category.xml`: links die Gruppen des Kreativmenüs, rechts deren Gegenstände, beides nach Menge.
+ * Ein Klick auf einen Gegenstand öffnet [places]. [changed] wird bei jeder neuen Gruppe gerufen.
+ */
+class CategoriesPage(private val labels: Labels, val places: PlacesPage, private val changed: () -> Unit) {
+    class Category(val group: ItemGroup<CreativeModeTab?>, private val labels: Labels) {
+        val item: ItemStack get() = group.key?.iconItem ?: OTHER
+        val name: String get() = group.key?.displayName?.string ?: labels.tr("stashbook.categories.other")
+        val count: String get() = labels.count(group.count)
+        val items: List<StockItem> = group.items.map { StockItem(it, labels) }
+    }
 
-    /** Fundorte des rechts angeklickten Items. */
-    var places: PlacesPage? = null
+    var categories: List<Category> = emptyList()
         private set
+    private var chosen: Category? = null
+    var selected: Category?
+        get() = chosen
+        set(value) {
+            chosen = value
+            places.close()
+            rightScroll?.reset()
+            changed()
+        }
+
+    val groups: List<ItemGroup<CreativeModeTab?>> get() = categories.map { it.group }
+    val empty: Boolean get() = categories.isEmpty()
+    val emptyTitle: String get() = labels.emptyTitle(true)
+    val emptyText: String get() = labels.emptyText(true)
+    val summary: String get() = sorted(groups.sumOf { it.items.size })
+
+    /** Name und Gegenstände der gewählten Gruppe. */
+    val title: String get() = chosen?.name.orEmpty()
+    val items: List<StockItem> get() = chosen?.items.orEmpty()
+    val itemSummary: String get() = sorted(items.size)
+
+    val leftPage: XmlPage = XmlPage.left(StashbookClient.id("categories"), this)
+    val rightPage: XmlPage = XmlPage.right(StashbookClient.id("category"), this)
+    val leftScroll: ScrollArea? get() = scrollOf(leftPage)
+    val rightScroll: ScrollArea? get() = scrollOf(rightPage)
+
+    private fun scrollOf(page: XmlPage) = page.find("list", EntryView::class.java).orElse(null)?.scroll
+
+    private fun sorted(count: Int) = labels.tr("stashbook.search.sorted", labels.counted("stashbook.items", count.toLong()))
 
     /** Neuer Bestand. Gruppe und Item bleiben gewählt, wenn es sie noch gibt. */
     fun show(all: List<ItemTotal>) {
-        val item = places?.total?.item
-        groups = all.groupedBy(ItemCategories::of)
-        leftScroll.content = groups.size * ROW
-        val again = groups.firstOrNull { selected != null && it.key == selected?.key }
-        select(again ?: groups.firstOrNull(), keepScroll = again != null)
-        places = selected?.items?.firstOrNull { it.item == item }?.let(::placesOf)
+        val item = places.total?.item
+        categories = all.groupedBy(ItemCategories::of).map { Category(it, labels) }
+        val before = chosen
+        val again = categories.firstOrNull { before != null && it.group.key == before.group.key }
+        chosen = again ?: categories.firstOrNull()
+        if (again == null) rightScroll?.reset()
+        places.show(chosen?.group?.items?.firstOrNull { it.item == item })
     }
 
-    private fun select(group: ItemGroup<CreativeModeTab?>?, keepScroll: Boolean = false) {
-        selected = group
-        places = null
-        if (!keepScroll) rightScroll.reset()
-        rightScroll.content = (group?.items?.size ?: 0) * ROW
-    }
-
-    private fun placesOf(total: ItemTotal) = PlacesPage(labels, total, locate, back = true)
-
-    fun closePlaces() {
-        places = null
-    }
-
-    fun name(group: ItemGroup<CreativeModeTab?>): String =
-        group.key?.displayName?.string ?: labels.tr("stashbook.categories.other")
-
-    fun drawLeft(pen: Pen) {
-        val colors = pen.skin.page
-        rows(pen, leftScroll, groups.size) { i, area ->
-            val group = groups[i]
-            if (group === selected) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
-            row(pen, area, group.key?.iconItem ?: OTHER, name(group), group.count)
-        }
-        val kinds = labels.counted("stashbook.items", groups.sumOf { it.items.size }.toLong())
-        pen.text(labels.tr("stashbook.search.sorted", kinds), 16, 199, colors.muted, colors.shadow)
-    }
-
-    fun drawRight(pen: Pen) {
-        val group = selected ?: return
-        val colors = pen.skin.page
-        pen.heading(name(group), 294)
-        rows(pen, rightScroll, group.items.size) { i, area ->
-            val total = group.items[i]
-            if (pen.hovers(rightScroll.view) && pen.hovers(area)) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
-            row(pen, area, labels.stack(total.item), labels.name(total.item), total.count)
-        }
-        val kinds = labels.counted("stashbook.items", group.items.size.toLong())
-        pen.text(labels.tr("stashbook.search.sorted", kinds), 208, 199, colors.muted, colors.shadow)
-    }
-
-    private fun rows(pen: Pen, scroll: ScrollArea, count: Int, draw: (Int, Area) -> Unit) {
-        val view = scroll.view
-        val w = view.w - if (scroll.canScroll()) 8 else 0
-        pen.clip(view) {
-            for (i in 0 until count) {
-                val y = view.y + i * ROW - scroll.offset
-                if (y + ROW > view.y && y < view.y + view.h) draw(i, Area(view.x, y, w, ROW))
-            }
-        }
-        scroll.draw(pen)
-    }
-
-    private fun row(pen: Pen, area: Area, icon: ItemStack, name: String, count: Long) {
-        val colors = pen.skin.page
-        val number = labels.count(count)
-        val end = area.x + area.w - 4
-        val shown = TextLayout.fit(name, area.w - 33 - pen.font.width(number), pen::measure)
-        pen.graphics.fakeItem(icon, area.x + 3, area.y + 1)
-        pen.text(shown, area.x + 23, area.y + 5, colors.text, colors.shadow)
-        pen.textRight(number, end, area.y + 5, colors.number, colors.shadow)
-        pen.leader(area.x + 27 + pen.font.width(shown), end - pen.font.width(number) - 3, area.y + 11)
-        if (shown != name && pen.hovers(area)) pen.tooltip = listOf(Component.literal(name))
-    }
-
-    fun clickLeft(x: Double, y: Double): Boolean {
-        select(groups.getOrNull(index(leftScroll, x, y)) ?: return false)
-        return true
-    }
-
-    fun clickRight(x: Double, y: Double): Boolean {
-        places = placesOf(selected?.items?.getOrNull(index(rightScroll, x, y)) ?: return false)
-        return true
-    }
-
-    private fun index(scroll: ScrollArea, x: Double, y: Double): Int =
-        if (scroll.view.contains(x, y)) ((y - scroll.view.y + scroll.offset) / ROW).toInt() else -1
+    fun open(item: StockItem) = places.show(item.total)
 
     private companion object {
-        const val ROW = 18
         val OTHER by lazy { ItemStack(Items.NAME_TAG) }
     }
 }

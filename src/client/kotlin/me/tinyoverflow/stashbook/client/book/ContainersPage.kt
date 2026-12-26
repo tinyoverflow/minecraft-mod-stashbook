@@ -1,39 +1,55 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
-import me.tinyoverflow.bookbinder.api.Pen
-import me.tinyoverflow.stashbook.core.Hit
+import me.tinyoverflow.bookbinder.api.ScrollArea
+import me.tinyoverflow.bookbinder.api.widget.EntryView
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.HitGroup
 import me.tinyoverflow.stashbook.core.StoredContainer
 
-/** Links alle Behälter nach Welt, rechts der Inhalt des gewählten. */
-class ContainersPage(private val labels: Labels, private val find: ((StoredContainer) -> Boolean) -> List<HitGroup>) {
-    private val list = ContainerList(labels, Area(14, 52, 176, 142), 185, onPanel = false)
-    var query = ""
+/** Hinter `containers.xml`: links alle Behälter nach Welt, rechts der Inhalt des gewählten. */
+class ContainersPage(
+    private val labels: Labels,
+    private val actions: BookActions,
+    private val find: ((StoredContainer) -> Boolean) -> List<HitGroup>,
+) {
+    val contents = ContentsPage(labels, actions, back = false)
+    var groups: List<HitGroup> = emptyList()
         private set
-    var contents: ContentsPage? = null
+    var containers: List<ContainerRow> = emptyList()
         private set
-    val groups get() = list.groups
-    val scroll get() = list.scroll
+    var query: String = ""
+        set(value) {
+            field = value
+            show(null)
+        }
+    var selected: ContainerRow? = null
+        set(value) {
+            if (value?.hit != field?.hit) contents.show(value?.hit, wanted = null)
+            field = value
+        }
 
-    /** Überschriften der Welten, wie sie gerade dastehen. */
-    val titles get() = list.titles
+    val empty: Boolean get() = find { true }.isEmpty()
+    val emptyTitle: String get() = labels.emptyTitle(empty)
+    val emptyText: String get() = labels.emptyText(empty)
+    val summary: String get() = labels.counted("stashbook.containers", containers.size.toLong())
+
+    /** Überschriften der Welten. */
+    val titles: List<String> get() = containers.map { it.world }.distinct()
+
+    val page: XmlPage = XmlPage.left(StashbookClient.id("containers"), this)
+    val scroll: ScrollArea? get() = page.find("containers", EntryView::class.java).orElse(null)?.scroll
 
     init {
         show(null)
     }
 
-    fun search(text: String) {
-        query = text
-        show(null)
-    }
-
     /** Der Bestand hat sich geändert. Fehlt der gewählte Behälter, rückt der nächste nach. */
     fun refresh() {
-        val hits = groups.flatMap { it.hits }.map { it.container.id }
-        val index = hits.indexOf(list.selected?.container?.id)
+        val before = containers.map { it.hit.container.id }
+        val index = before.indexOf(selected?.hit?.container?.id).coerceAtLeast(0)
         val left = find(::matches).flatMap { it.hits }.mapTo(HashSet()) { it.container.id }
-        show((hits.drop(index.coerceAtLeast(0)) + hits.take(index.coerceAtLeast(0)).reversed()).firstOrNull { it in left })
+        show((before.drop(index) + before.take(index).reversed()).firstOrNull { it in left })
     }
 
     private fun matches(container: StoredContainer): Boolean {
@@ -41,26 +57,14 @@ class ContainersPage(private val labels: Labels, private val find: ((StoredConta
         return needle in labels.name(container).lowercase() || needle in labels.kind(container.kind).lowercase()
     }
 
+    /** Wählt den Behälter [keep] oder den ersten. */
     private fun show(keep: String?) {
-        list.show(find(::matches), keep)
-        openSelected()
+        groups = find(::matches)
+        containers = ContainerRow.of(groups, labels, labels::fillTexts)
+        val kept = containers.firstOrNull { it.hit.container.id == keep }
+        selected = kept ?: containers.firstOrNull()
+        if (kept == null) scroll?.reset()
     }
 
-    private fun openSelected() {
-        contents = list.selected?.let { ContentsPage(labels, it, wanted = null, back = false) }
-    }
-
-    fun drawLeft(pen: Pen) {
-        val colors = pen.skin.page
-        if (groups.isEmpty()) pen.textCenter(labels.tr("stashbook.search.empty"), 102, 90, colors.muted, colors.shadow)
-        list.draw(pen, labels::fillTexts)
-        pen.text(labels.counted("stashbook.containers", groups.sumOf { it.hits.size }.toLong()), 16, 199, colors.muted, colors.shadow)
-    }
-
-    fun clickLeft(x: Double, y: Double): Hit? {
-        val before = list.selected
-        val hit = list.click(x, y) ?: return null
-        if (hit != before) openSelected()
-        return hit
-    }
+    fun markRow(row: ContainerRow) = actions.mark(row.hit)
 }

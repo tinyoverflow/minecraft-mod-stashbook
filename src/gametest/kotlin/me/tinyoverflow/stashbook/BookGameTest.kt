@@ -73,10 +73,9 @@ class BookGameTest : FabricClientGameTest {
         context.openBook()
         context.input.typeChars("xyz")
         context.waitTick()
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
         context.book { book ->
             check(book.results.isEmpty() && book.selected == null && book.groups.isEmpty()) { "Treffer für xyz" }
-            check(book.opened == null) { "Inhalt ohne Auswahl geöffnet" }
+            check(book.opened == null && book.rightPage == null) { "Rechts steht etwas ohne Auswahl" }
         }
         context.takeScreenshot("book-empty")
     }
@@ -108,11 +107,11 @@ class BookGameTest : FabricClientGameTest {
         context.openBook()
         context.input.typeChars("quarz")
         context.waitTick()
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.clickRight("contents")
         context.book { check(it.opened?.name == "Quarzlager") { "Geöffnet: ${it.opened?.name}" } }
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("book-contents")
-        context.click(BookScreen.BACK_BUTTON.centerX, BookScreen.BACK_BUTTON.centerY)
+        context.clickRight("back")
         context.book { check(it.opened == null) { "Zurück wirkt nicht" } }
     }
 

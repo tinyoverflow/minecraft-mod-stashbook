@@ -1,18 +1,12 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
-import me.tinyoverflow.bookbinder.api.ButtonStyle
-import me.tinyoverflow.bookbinder.api.Pen
-import me.tinyoverflow.bookbinder.api.ScrollArea
-import me.tinyoverflow.bookbinder.api.TextLayout
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.MAX_WORLD_NAME
 import me.tinyoverflow.stashbook.core.Stash
 import me.tinyoverflow.stashbook.core.WorldKey
-import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.components.EditBox
-import net.minecraft.network.chat.Component
 
-/** Welten des aktuellen Servers benennen und löschen. */
+/** Hinter `settings_worlds.xml`: Welten des aktuellen Servers benennen und löschen. */
 class WorldsPage(
     private val labels: Labels,
     private val stash: Stash,
@@ -20,113 +14,62 @@ class WorldsPage(
     private val renamed: () -> Unit,
     private val deleted: () -> Unit,
 ) {
-    private class Row(val world: WorldKey, val count: Int)
+    class Row(val world: WorldKey, private val count: Int, val here: Boolean, private val labels: Labels) {
+        val name: String get() = labels.world(world)
 
-    private var rows: List<Row> = emptyList()
-    private var confirming = false
-    val scroll = ScrollArea(Area(206, 28, 176, 92), 377)
-    val worlds get() = rows.map { it.world }
-    var selected = current
-        private set
-
-    /** Eingabefeld für den Namen, gehört dem Buch, solange diese Seite offen ist. */
-    lateinit var field: EditBox
-        private set
-
-    fun createField(font: Font): EditBox {
-        field = EditBox(font, 210, 141, 168, 10, Component.translatable("stashbook.settings.worlds.name"))
-        field.isBordered = false
-        field.setTextShadow(false)
-        field.setMaxLength(MAX_WORLD_NAME)
-        field.value = stash.worldName(selected).orEmpty()
-        field.setResponder(::rename)
-        return field
+        /** Ist die Welt benannt, hilft der Vorschlagsname beim Wiedererkennen. */
+        val details: String
+            get() = listOfNotNull(
+                labels.counted("stashbook.containers", count.toLong()),
+                labels.suggested(world).takeIf { it != name },
+            ).joinToString(" · ")
     }
+
+    var rows: List<Row> = emptyList()
+        private set
+    val worlds: List<WorldKey> get() = rows.map { it.world }
+    var selected: Row? = null
+        set(value) {
+            field = value
+            typed = value?.let { stash.worldName(it.world) }.orEmpty()
+        }
+
+    /** Der Text im Feld, so wie er getippt wurde. Gespeichert wird er ohne überflüssige Leerzeichen. */
+    private var typed = ""
+    var name: String
+        get() = typed
+        set(value) {
+            typed = value
+            val world = selected?.world ?: return
+            val before = stash.worldName(world)
+            stash.rename(world, value)
+            if (stash.worldName(world) != before) renamed()
+        }
+    val maxLength: Int get() = MAX_WORLD_NAME
+    val suggested: String get() = selected?.let { labels.suggested(it.world) }.orEmpty()
+
+    val deletable: Boolean get() = selected?.let { stash.countIn(it.world) > 0 || stash.worldName(it.world) != null } == true
+    val warning: String
+        get() {
+            val world = selected?.world ?: return ""
+            val count = stash.countIn(world)
+            return labels.tr("stashbook.settings.worlds.confirm." + if (count == 1) "one" else "other", labels.world(world), count)
+        }
+
+    val page: XmlPage = XmlPage.right(StashbookClient.id("settings_worlds"), this)
 
     /** Welten ohne Behälter und Namen stehen nur da, wenn der Spieler gerade dort ist. */
     fun refresh() {
-        rows = stash.state.worlds.map { Row(it.key, stash.countIn(it.key)) }
-            .filter { it.world == current || it.count > 0 || stash.worldName(it.world) != null }
-            .sortedWith(compareByDescending<Row> { it.world == current }.thenByDescending { it.count })
-        scroll.content = rows.size * ROW
-        select(rows.firstOrNull { it.world == selected }?.world ?: current)
+        val before = selected?.world
+        rows = stash.state.worlds.map { Row(it.key, stash.countIn(it.key), it.key == current, labels) }
+            .filter { it.here || stash.countIn(it.world) > 0 || stash.worldName(it.world) != null }
+            .sortedWith(compareByDescending<Row> { it.here }.thenByDescending { stash.countIn(it.world) })
+        selected = rows.firstOrNull { it.world == before } ?: rows.firstOrNull()
     }
 
-    private fun select(world: WorldKey) {
-        selected = world
-        confirming = false
-        field.value = stash.worldName(world).orEmpty()
-    }
-
-    private fun rename(text: String) {
-        val before = stash.worldName(selected)
-        if (text == before.orEmpty()) return
-        stash.rename(selected, text)
-        if (stash.worldName(selected) != before) renamed()
-    }
-
-    fun draw(pen: Pen, delta: Float) {
-        val colors = pen.skin.page
-        pen.clip(scroll.view) { rows.forEachIndexed { i, row -> drawRow(pen, row, scroll.view.y + i * ROW - scroll.offset) } }
-        scroll.draw(pen)
-
-        pen.text(labels.tr("stashbook.settings.worlds.name"), 208, 126, colors.muted, colors.shadow)
-        pen.skin.searchField(pen.graphics, 206, 138, 176, 14)
-        field.setTextColor(pen.skin.field.color)
-        field.setTextShadow(pen.skin.field.shadow)
-        if (field.value.isEmpty()) pen.text(labels.suggested(selected), field.x + 4, field.y, pen.skin.fieldHint)
-        field.extractRenderState(pen.graphics, pen.mouseX.toInt(), pen.mouseY.toInt(), delta)
-
-        val count = stash.countIn(selected)
-        if (confirming) {
-            val key = "stashbook.settings.worlds.confirm." + if (count == 1) "one" else "other"
-            pen.paragraph(labels.tr(key, labels.world(selected), count), 208, 158, colors.heading, 3)
-        } else {
-            pen.paragraph(labels.tr("stashbook.settings.worlds.hint"), 208, 158, colors.muted, 3)
-        }
-        val label = if (confirming) "stashbook.settings.delete.confirm" else "stashbook.settings.worlds.delete"
-        pen.button(DELETE_BUTTON, labels.tr(label), ButtonStyle.NORMAL, deletable)
-    }
-
-    private fun drawRow(pen: Pen, row: Row, y: Int) {
-        val view = scroll.view
-        if (y + ROW <= view.y || y >= view.y + view.h) return
-        val colors = pen.skin.page
-        val w = view.w - if (scroll.canScroll()) 9 else 0
-        if (row.world == selected) pen.skin.selection(pen.graphics, view.x, y, w, ROW, false)
-        val name = labels.world(row.world)
-        val count = labels.counted("stashbook.containers", row.count.toLong())
-        // Ist die Welt benannt, hilft der Vorschlagsname beim Wiedererkennen.
-        val origin = labels.suggested(row.world).takeIf { it != name }
-        val textWidth = w - 14 - PLAYER_WIDTH
-        if (row.world == current) pen.player(view.x + w - 5, y + 17, labels.tr("stashbook.world.here"))
-        pen.text(TextLayout.fit(name, textWidth, pen::measure), view.x + 5, y + 3, colors.text, colors.shadow)
-        pen.text(TextLayout.fit(listOfNotNull(count, origin).joinToString(" · "), textWidth, pen::measure), view.x + 5, y + 12, colors.muted, colors.shadow)
-    }
-
-    private val deletable get() = stash.countIn(selected) > 0 || stash.worldName(selected) != null
-
-    fun click(x: Double, y: Double): Boolean {
-        if (DELETE_BUTTON.contains(x, y)) {
-            if (!deletable) return false
-            if (!confirming) {
-                confirming = true
-                return true
-            }
-            stash.deleteWorld(selected)
-            refresh()
-            deleted()
-            return true
-        }
-        confirming = false
-        if (!scroll.view.contains(x, y)) return false
-        select(rows.getOrNull(((y - scroll.view.y + scroll.offset) / ROW).toInt())?.world ?: return false)
-        return true
-    }
-
-    companion object {
-        private const val ROW = 22
-        val DELETE_BUTTON = Area(206, 190, 176, 17)
-        val NAME_FIELD = Area(206, 138, 176, 14)
+    fun delete() {
+        stash.deleteWorld(selected?.world ?: return)
+        refresh()
+        deleted()
     }
 }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.arguments.StringArgumentType
 import me.tinyoverflow.stashbook.client.book.BookScreen
+import me.tinyoverflow.stashbook.client.book.PlayerFigure
 import me.tinyoverflow.stashbook.core.BlockPoint
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -32,6 +33,7 @@ object StashbookClient : ClientModInitializer {
 
     override fun onInitializeClient() {
         Settings.load()
+        PlayerFigure.register()
         registerOpenKey()
         registerDiagnosis()
         ContainerWatch.register()

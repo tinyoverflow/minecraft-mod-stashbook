@@ -152,6 +152,10 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
         tooltip = listOf(filled(hit.container), seenExactly(hit.container.lastSeen)),
     )
 
+    /** Steht auf einer Seite ohne Einträge. [nothingStored]: Es liegt nicht an der Suche, das ganze Buch ist leer. */
+    fun emptyTitle(nothingStored: Boolean): String = tr(if (nothingStored) "stashbook.empty.title" else "stashbook.search.empty")
+    fun emptyText(nothingStored: Boolean): String = if (nothingStored) tr("stashbook.empty.hint") else ""
+
     fun count(count: Long): String = groupedCount(count, locale)
     fun shortCount(count: Long): String = compactCount(count, locale)
     fun counted(key: String, count: Long): String = tr(if (count == 1L) "$key.one" else "$key.other", count(count))

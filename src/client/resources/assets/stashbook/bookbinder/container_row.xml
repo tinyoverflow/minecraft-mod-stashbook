@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ein Behälter in einer Liste, für Einträge vom Typ ContainerRow. -->
+<Control xmlns="bookbinder">
+    <Row Gap="4">
+        <ItemIcon Item="{Binding icon}"/>
+        <Column Gap="0" Width="*">
+            <Row Gap="4">
+                <TextLine Text="{Binding name}" Width="*"/>
+                <TextLine Text="{Binding count}" Style="Number"/>
+            </Row>
+            <TextLine Text="{Binding details}" Style="Muted"/>
+        </Column>
+    </Row>
+</Control>

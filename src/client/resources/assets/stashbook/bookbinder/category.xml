@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Binding title}">
+    <Column Gap="4">
+        <EntryView Name="list" Items="{Binding items}" Select="{Binding open}" Padding="1" Height="*">
+            <Entry>
+                <my:stock_row/>
+            </Entry>
+        </EntryView>
+        <TextLine Text="{Binding itemSummary}" Style="Muted"/>
+    </Column>
+</Page>
