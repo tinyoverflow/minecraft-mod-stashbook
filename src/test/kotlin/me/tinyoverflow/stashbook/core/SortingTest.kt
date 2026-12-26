@@ -92,6 +92,22 @@ class SortingTest {
         assertEquals(SortTarget.None, many())
     }
 
+    @Test fun `Lager fuer mehrere Items zugleich, ohne Reste, volle und ferne Kisten`() {
+        val found = storagesFor(
+            listOf(
+                container("stein", overworld, 5, stacks(10)), container("gemischt", overworld, 9, stacks(5) + SlotEntry(20, dirt, 3)),
+                container("rest", overworld, 2, stacks(1, each = 3)), container("voll", overworld, 2, stacks(27)), container("weit", overworld, 90, stacks(9)),
+                container("fremd", foreign, 1, stacks(9)), container("nether", nether, 1, stacks(9)),
+                container("verpackt", overworld, 3, listOf(SlotEntry(0, box, 1, listOf(ItemCount(dirt, 640))))),
+            ),
+            mapOf(stone to 64, dirt to 64, box to 1, ItemKey("minecraft:apple") to 64), overworld, BlockPoint(0, 64, 0), 64,
+        )
+        assertEquals(
+            mapOf(stone to listOf("stein", "gemischt"), dirt to listOf("gemischt"), box to listOf("verpackt")),
+            found.mapValues { (_, hits) -> hits.map { it.container.id } },
+        )
+    }
+
     @Test fun `andere Server und fremde Items zaehlen nicht`() {
         assertEquals(SortTarget.None, target(container("f", foreign, 1, stacks(1)), container("d", overworld, 1, stacks(1, dirt))))
     }

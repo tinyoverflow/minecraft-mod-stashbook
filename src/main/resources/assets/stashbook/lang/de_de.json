@@ -99,11 +99,16 @@
   "stashbook.sort.none": "Noch keine Kiste für dieses Item",
   "stashbook.settings.range.unlimited": "unbegrenzt",
   "stashbook.sort.many": "%s Kisten · am meisten: %s",
+  "stashbook.sort.inventory.none": "Keine Kiste in der Nähe passt zu deinem Inventar",
+  "stashbook.sort.inventory.one": "1 Kiste passt zu deinem Inventar",
+  "stashbook.sort.inventory.other": "%s Kisten passen zu deinem Inventar",
   "stashbook.settings.sort": "Einsortieren",
   "stashbook.settings.sort.best": "beste Kiste",
   "stashbook.settings.sort.best.hint": "%s zeigt die Kiste, in die das Item in deiner Hand gehört.",
   "stashbook.settings.sort.all": "alle Kisten",
   "stashbook.settings.sort.all.hint": "%s zeigt alle passenden Kisten. Blau enthält am meisten, Rot wenig.",
+  "stashbook.settings.sort.inventory": "ganzes Inventar",
+  "stashbook.settings.sort.inventory.hint": "%s zeigt alle Kisten für die Items in deinem Inventar. In einer offenen Kiste sind die Items blau, die hineingehören. Einen blauen Rahmen haben Shulker-Kisten und Bündel mit passendem Inhalt.",
   "stashbook.settings.range": "Reichweite",
   "stashbook.settings.range.hint": "So weit darf eine Kiste beim Einsortieren entfernt sein."
 }

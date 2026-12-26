@@ -6,6 +6,7 @@ import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
+import me.tinyoverflow.stashbook.client.SortView
 import me.tinyoverflow.stashbook.client.Sorting
 import me.tinyoverflow.stashbook.client.WorldProbe
 import me.tinyoverflow.stashbook.client.book.BookScreen
@@ -116,7 +117,7 @@ class GalleryGameTest : FabricClientGameTest {
         context.waitTicks(140)
         context.input.pressKey(Sorting.key)
         for (all in listOf(false, true)) {
-            context.onClient { Settings.sortAll = all; it.player!!.inventory.selectedSlot = 1 }
+            context.onClient { Settings.sortView = if (all) SortView.ALL else SortView.BEST; it.player!!.inventory.selectedSlot = 1 }
             context.waitTicks(5)
             context.onClient { it.player!!.inventory.selectedSlot = 0 }
             context.waitTicks(15)
@@ -126,7 +127,7 @@ class GalleryGameTest : FabricClientGameTest {
         context.input.pressKey(Sorting.key)
         context.waitTicks(3)
         context.onClient {
-            Settings.sortAll = false
+            Settings.sortView = SortView.BEST
             for (container in tracked.filter { it.id !in before }) Session.stash!!.untrack(container.id)
             it.gui.hud.toggle()
         }

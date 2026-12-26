@@ -30,7 +30,7 @@ object StashbookSettings : BookbinderMod {
         )
         category("marking", "general").add(
             Setting.toggle(tr("walls"), value(true, { Settings.markThroughWalls }) { Settings.markThroughWalls = it }).setDescription(tr("walls.hint")),
-            sortAll(),
+            sortView(),
             range(),
         )
         category("worlds", "stored").setUnavailable(::outsideOfWorlds)
@@ -39,16 +39,14 @@ object StashbookSettings : BookbinderMod {
             .setPage({ DataPage(stash()).page }, tr("data.hint"))
     }
 
-    private fun sortAll(): Setting<Boolean> {
-        val value = value(false, { Settings.sortAll }) {
-            Settings.sortAll = it
+    private fun sortView(): Setting<SortView> {
+        val value = value(SortView.BEST, { Settings.sortView }) {
+            Settings.sortView = it
             Sorting.stockChanged()
         }
-        return Setting.choice(tr("sort"), listOf(false, true), { tr("sort.${sorting(it)}") }, value)
-            .setDescription { all: Boolean -> tr("sort.${sorting(all)}.hint", Sorting.key.translatedKeyMessage) }
+        return Setting.choice(tr("sort"), SortView.entries, { tr("sort.${it.name.lowercase()}") }, value)
+            .setDescription { view: SortView -> tr("sort.${view.name.lowercase()}.hint", Sorting.key.translatedKeyMessage) }
     }
-
-    private fun sorting(all: Boolean) = if (all) "all" else "best"
 
     private fun range(): Setting<Int> {
         val value = value(Sorting.DEFAULT_RANGE, { Settings.sortRange ?: UNLIMITED }) { blocks ->

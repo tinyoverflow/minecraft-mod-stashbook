@@ -5,7 +5,9 @@ import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
+import me.tinyoverflow.stashbook.client.SortView
 import me.tinyoverflow.stashbook.client.Sorting
+import me.tinyoverflow.stashbook.client.SortingSlots
 import me.tinyoverflow.stashbook.client.WorldProbe
 import me.tinyoverflow.stashbook.core.SortTarget
 import me.tinyoverflow.stashbook.mixin.ContainerFrameAccessor
@@ -45,6 +47,7 @@ class SortingGameTest : FabricClientGameTest {
             nextWhenFull(context, game)
             pointing(context)
             range(context)
+            wholeInventory(context, game)
             ends(context)
             press(context)
             select(context, 1)
@@ -108,7 +111,7 @@ class SortingGameTest : FabricClientGameTest {
             context.onClient { ContainerWatch.toggle(checkNotNull(ContainerWatch.active)) }
             context.closeContainer()
         }
-        context.onClient { Settings.sortAll = true; Sorting.stockChanged() }
+        context.onClient { Settings.sortView = SortView.ALL; Sorting.stockChanged() }
         select(context, 1)
         select(context, 0)
         context.onClient {
@@ -120,7 +123,7 @@ class SortingGameTest : FabricClientGameTest {
         }
         context.waitTicks(3)
         context.takeScreenshot("sorting-all")
-        context.onClient { Settings.sortAll = false; it.player!!.yRot = 0f }
+        context.onClient { Settings.sortView = SortView.BEST; it.player!!.yRot = 0f }
         for ((x, z) in listOf(-3 to 4, 3 to 3)) {
             context.onClient { Session.stash!!.untrack(id(x, z)); Sorting.stockChanged() }
             context.place(game, x, z, "minecraft:air")
@@ -196,6 +199,40 @@ class SortingGameTest : FabricClientGameTest {
         context.onClient { Settings.sortRange = Sorting.DEFAULT_RANGE }
         context.waitTicks(25)
         expect(context, id(2, 0), "Wieder in Reichweite")
+    }
+
+    /** Erde und ein Bündel mit Erde gehören in das Erdfass, ein Apfel nicht. Stein hat keinen Platz mehr. */
+    private fun wholeInventory(context: ClientGameTestContext, game: TestSingleplayerContext) {
+        game.server.runCommand("item replace entity @p inventory.1 with minecraft:bundle[bundle_contents=[{id:\"minecraft:dirt\",count:3}]]")
+        game.server.runCommand("item replace entity @p inventory.2 with minecraft:shulker_box[container=[{slot:0,item:{id:\"minecraft:apple\",count:3}}]]")
+        context.onClient { Settings.sortView = SortView.INVENTORY; Sorting.stockChanged() }
+        context.waitTicks(5)
+        context.onClient {
+            check(Sorting.inventoryHits.map { hit -> hit.container.id } == listOf(id(2, 0))) { "Ganzes Inventar: ${Sorting.inventoryHits}" }
+            check(Sorting.outlines(WorldProbe.current!!).size == 1) { "Umriss für das ganze Inventar" }
+            check(SortingSlots.marks.isEmpty()) { "Ohne offene Kiste hervorgehoben" }
+        }
+        context.openAt(2, 0)
+        context.waitTicks(3)
+        context.input.setCursorPos(1.0, 1.0)
+        context.onClient {
+            val expected = mapOf(1 to SortingSlots.Mark.ITEM, 9 to SortingSlots.Mark.ITEM, 10 to SortingSlots.Mark.CONTENT)
+            check(SortingSlots.marks == expected) { "Hervorgehoben: ${SortingSlots.marks}" }
+        }
+        context.takeScreenshot("sorting-slots")
+        // Sobald das Fass voll ist, gehört nichts mehr hinein.
+        game.server.runCommand("data merge block 2 $FLOOR 0 {Items:[${stacks("dirt", 27)}]}")
+        context.waitTicks(5)
+        context.onClient { check(SortingSlots.marks.isEmpty()) { "Volles Fass: ${SortingSlots.marks}" } }
+        context.closeContainer()
+        context.waitTicks(3)
+        context.onClient { check(Sorting.inventoryHits.isEmpty()) { "Alles voll: ${Sorting.inventoryHits}" } }
+        game.server.runCommand("data merge block 2 $FLOOR 0 {Items:[{Slot:0b,id:\"minecraft:dirt\",count:5}]}")
+        context.openAt(2, 0)
+        context.closeContainer()
+        context.onClient { Settings.sortView = SortView.BEST; Sorting.stockChanged() }
+        context.waitTicks(3)
+        expect(context, id(2, 0), "Wieder für die Hand")
     }
 
     private fun ends(context: ClientGameTestContext) {
