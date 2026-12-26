@@ -32,7 +32,7 @@ Full containers are skipped in both views. Containers count up to 64 blocks away
 
 ## Features
 
-- **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too.
+- **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too. Sort the results by amount, name or distance.
 - **Sorting help:** shows you which container the item in your hand belongs to.
 - **Browse by category:** your items sorted into the groups of the creative inventory.
 - **All your containers:** see every container with its name, contents and distance.

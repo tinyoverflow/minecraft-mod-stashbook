@@ -24,6 +24,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantment
+import java.text.Collator
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -63,6 +64,9 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
         if (ItemTraits.key(stack) == item) return stack
         return ItemTraits.packed(stack).firstNotNullOfOrNull { find(it.create(), item) }
     }
+
+    /** Reihenfolge von Namen in der Spielsprache, „Öl“ steht damit bei O. */
+    fun names(): Comparator<Any> = Collator.getInstance(locale)
 
     fun name(item: ItemKey): String = names.getOrPut(item) {
         val stack = stack(item)
