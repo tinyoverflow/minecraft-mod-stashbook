@@ -11,7 +11,6 @@ import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.ItemTotal
 import me.tinyoverflow.stashbook.core.matching
 import net.minecraft.network.chat.Component
-import net.minecraft.world.item.ItemStack
 
 /**
  * Hinter `search.xml`: links der Bestand als Raster oder Trefferliste. Rechts stehen die Fundorte des gewählten Items.
@@ -20,20 +19,14 @@ import net.minecraft.world.item.ItemStack
 class SearchPage(
     private val labels: Labels,
     private var all: List<ItemTotal>,
-    private val locate: (ItemKey) -> List<HitGroup>,
+    val places: PlacesPage,
     private val changed: () -> Unit,
 ) {
     /** Ein Item auf der linken Seite. Der Fundort steht erst fest, wenn die Zeile zu sehen ist. */
-    class Found(val total: ItemTotal, private val labels: Labels, locate: (ItemKey) -> List<HitGroup>) {
-        val item: ItemStack get() = labels.stack(total.item)
-        val name: String get() = labels.name(total.item)
-        val count: String get() = labels.count(total.count)
-        val shortCount: String get() = labels.shortCount(total.count)
-
+    class Found(total: ItemTotal, labels: Labels, locate: (ItemKey) -> List<HitGroup>) : StockItem(total, labels) {
         /** Der nächste Behälter in dieser Welt, sonst der mit der größten Menge. */
         val nearest: String by lazy { locate(total.item).firstOrNull()?.hits?.firstOrNull()?.let(::where).orEmpty() }
-        val tooltip: List<Component> get() = listOf(name, count, nearest).filter { it.isNotEmpty() }
-            .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
+        override val tooltip: List<Component> get() = tooltipOf(listOf(name, count, nearest))
 
         /** Die Entfernung steht vorn, damit sie bei langen Namen nicht abgeschnitten wird. */
         private fun where(hit: Hit): String {
@@ -62,13 +55,11 @@ class SearchPage(
             select(value)
             changed()
         }
-    var places: PlacesPage? = null
-        private set
 
     val searching: Boolean get() = query.text.isNotBlank()
     val empty: Boolean get() = all.isEmpty()
-    val emptyTitle: String get() = labels.tr(if (empty) "stashbook.empty.title" else "stashbook.search.empty")
-    val emptyText: String get() = if (empty) labels.tr("stashbook.empty.hint") else ""
+    val emptyTitle: String get() = labels.emptyTitle(empty)
+    val emptyText: String get() = labels.emptyText(empty)
     val summary: String
         get() {
             val count = labels.counted("stashbook.items", found.size.toLong())
@@ -92,12 +83,12 @@ class SearchPage(
     }
 
     private fun show() {
-        found = all.matching(query.text, labels::name).map { entries.getOrPut(it) { Found(it, labels, locate) } }
+        found = all.matching(query.text, labels::name).map { entries.getOrPut(it) { Found(it, labels, places.locate) } }
         select(found.firstOrNull())
     }
 
     private fun select(value: Found?) {
         chosen = value
-        places = value?.let { PlacesPage(labels, it.total, locate, back = false) }
+        places.show(value?.total)
     }
 }

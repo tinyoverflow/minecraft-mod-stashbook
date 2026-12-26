@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erklärung unter einer Einstellung, so weit eingerückt wie deren Titel. -->
+<Control xmlns="bookbinder">
+    <Parameter Name="Text" Required="True"/>
+    <Row Gap="0">
+        <Spacer Size="5"/>
+        <Paragraph Text="{Param Text}" Style="Muted" Width="*"/>
+        <Spacer Size="5"/>
+    </Row>
+</Control>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook">
+    <Column Gap="4">
+        <Row Gap="4" Height="17">
+            <IconButton Name="back" Icon="Previous" Tooltip="{Text gui.back}" Click="{Binding close}" Visible="{Binding back}"/>
+            <ItemIcon Item="{Binding item}"/>
+            <TextLine Text="{Binding name}" Width="*"/>
+            <TextLine Text="{Binding count}" Style="Number"/>
+        </Row>
+        <my:container_list Panel="True" Height="*"/>
+        <Row Gap="4">
+            <TextButton Name="contents" Text="{Text stashbook.action.contents}" Click="{Binding open}" Enabled="{Binding canOpen}" Width="*"/>
+            <TextButton Name="mark" Text="{Binding markLabel}" Click="{Binding mark}" Enabled="{Binding canMark}" Style="Primary" Width="*"/>
+        </Row>
+    </Column>
+</Page>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Text stashbook.tab.settings}">
+    <EntryView Name="categories" Items="{Binding categories}" Selected="{Binding category}" Height="*">
+        <Entry Title="{Binding title}" Group="{Binding section}"/>
+        <GroupHeader>
+            <my:section Title="{Binding section}"/>
+        </GroupHeader>
+    </EntryView>
+</Page>

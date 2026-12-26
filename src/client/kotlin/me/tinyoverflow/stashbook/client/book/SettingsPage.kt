@@ -1,134 +1,93 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.Sorting
-import kotlin.reflect.KMutableProperty0
+import me.tinyoverflow.stashbook.client.StashbookClient
+import net.minecraft.client.resources.language.I18n
 
-/** Links die Kategorien, rechts deren Optionen. Jede Änderung wird sofort gespeichert. */
+/** Hinter `settings.xml` mit den Kategorien links und den Seiten mit den Optionen rechts. Jede Änderung wird sofort gespeichert. */
 class SettingsPage(private val labels: Labels, val worlds: WorldsPage, private val data: DataPage) {
-    enum class Category(val key: String, val y: Int) {
-        CAPTURE("stashbook.settings.capture", 47),
-        LOOK("stashbook.settings.look", 64),
-        MARKING("stashbook.settings.marking", 81),
-        WORLDS("stashbook.settings.worlds", 123),
-        DATA("stashbook.settings.data", 140),
+    enum class Category(private val key: String, private val sectionKey: String) {
+        CAPTURE("capture", "general"),
+        LOOK("look", "general"),
+        MARKING("marking", "general"),
+        WORLDS("worlds", "stored"),
+        DATA("data", "stored");
+
+        val title: String get() = I18n.get("stashbook.settings.$key")
+        val section: String get() = I18n.get("stashbook.settings.section.$sectionKey")
     }
 
-    var category = Category.CAPTURE
-        private set
-
-    fun draw(pen: Pen, delta: Float) {
-        val colors = pen.skin.page
-        pen.heading(labels.tr("stashbook.tab.settings"), 101)
-        section(pen, "stashbook.settings.section.general", 33)
-        section(pen, "stashbook.settings.section.stored", 109)
-        for (category in Category.entries) {
-            val area = area(category)
-            if (category == this.category) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
-            pen.text(labels.tr(category.key), area.x + 8, area.y + 4, colors.text, colors.shadow)
-        }
-        pen.heading(labels.tr(category.key), 294)
-        when (category) {
-            Category.CAPTURE -> {
-                toggle(pen, AUTO_BUTTON, "stashbook.settings.auto", Settings.autoTrack)
-                toggle(pen, BOOKMARK_BUTTON, "stashbook.settings.bookmark", Settings.showBookmark)
-            }
-            Category.LOOK -> drawDesigns(pen)
-            Category.MARKING -> {
-                toggle(pen, WALLS_BUTTON, "stashbook.settings.walls", Settings.markThroughWalls)
-                val range = Settings.sortRange?.let { labels.counted("stashbook.distance", it.toLong()) } ?: labels.tr("stashbook.settings.range.unlimited")
-                pen.button(RANGE_BUTTON, labels.tr("stashbook.settings.range", range))
-                pen.paragraph(labels.tr("stashbook.settings.range.hint"), 208, RANGE_BUTTON.y + 23, colors.muted)
-                val sort = if (Settings.sortAll) "stashbook.settings.sort.all" else "stashbook.settings.sort.best"
-                pen.button(SORT_BUTTON, labels.tr("stashbook.settings.sort", labels.tr(sort)))
-                pen.paragraph(labels.tr("$sort.hint", Sorting.key.translatedKeyMessage.string), 208, SORT_BUTTON.y + 23, colors.muted)
-            }
-            Category.WORLDS -> worlds.draw(pen, delta)
-            Category.DATA -> data.draw(pen)
-        }
+    class Look(val design: Design) {
+        private val key = "stashbook.settings.design.${design.name.lowercase()}"
+        val title: String get() = I18n.get(key)
+        val hint: String get() = I18n.get("$key.hint")
     }
 
-    private fun section(pen: Pen, key: String, y: Int) {
-        val colors = pen.skin.page
-        pen.text(labels.tr(key), 16, y, colors.heading, colors.shadow)
-        pen.line(16, y + 10, 172, colors.line)
-    }
+    /** `null` ist unbegrenzt. */
+    class Range(val blocks: Int?, val name: String)
 
-    /** Schalter mit Erklärung darunter. */
-    private fun toggle(pen: Pen, area: Area, key: String, on: Boolean) {
-        pen.button(area, labels.tr(key, labels.tr(if (on) "options.on" else "options.off")))
-        pen.paragraph(labels.tr("$key.hint"), 208, area.y + 23, pen.skin.page.muted)
-    }
+    val categories: List<Category> = Category.entries
+    var category: Category = Category.CAPTURE
+        set(value) {
+            field = value
+            refresh()
+        }
 
-    private fun drawDesigns(pen: Pen) {
-        val colors = pen.skin.page
-        for (design in Design.entries) {
-            val area = area(design)
-            val key = "stashbook.settings.design.${design.name.lowercase()}"
-            if (design == Skins.getDesign()) pen.skin.selection(pen.graphics, area.x, area.y, area.w, area.h, false)
-            pen.text(labels.tr(key), area.x + 6, area.y + 4, colors.text, colors.shadow)
-            pen.text(labels.tr("$key.hint"), area.x + 6, area.y + 14, colors.muted, colors.shadow)
-        }
-        if (Skins.getDesign() == Design.PACK && Skins.isServerOverride()) {
-            pen.paragraph(labels.tr("stashbook.settings.design.server_override"), 208, 124, colors.heading)
-        }
-    }
+    var autoTrack: Boolean
+        get() = Settings.autoTrack
+        set(value) = save { Settings.autoTrack = value }
+    var showBookmark: Boolean
+        get() = Settings.showBookmark
+        set(value) = save { Settings.showBookmark = value }
 
-    fun click(x: Double, y: Double): Boolean {
-        Category.entries.firstOrNull { area(it).contains(x, y) }?.let {
-            open(it)
-            return true
-        }
-        return when (category) {
-            Category.CAPTURE -> flip(AUTO_BUTTON, Settings::autoTrack, x, y) || flip(BOOKMARK_BUTTON, Settings::showBookmark, x, y)
-            Category.LOOK -> {
-                Skins.setDesign(Design.entries.firstOrNull { area(it).contains(x, y) } ?: return false)
-                Settings.save()
-                true
-            }
-            Category.MARKING -> flip(WALLS_BUTTON, Settings::markThroughWalls, x, y) || switchSorting(x, y) || nextRange(x, y)
-            Category.WORLDS -> worlds.click(x, y)
-            Category.DATA -> data.click(x, y)
-        }
-    }
+    val looks: List<Look> = Design.entries.map(::Look)
+    var look: Look
+        get() = looks.first { it.design == Skins.getDesign() }
+        set(value) = save { Skins.setDesign(value.design) }
+    val serverOverride: Boolean get() = Skins.getDesign() == Design.PACK && Skins.isServerOverride()
 
-    fun open(category: Category) {
-        this.category = category
+    var throughWalls: Boolean
+        get() = Settings.markThroughWalls
+        set(value) = save { Settings.markThroughWalls = value }
+    var sortAll: Boolean
+        get() = Settings.sortAll
+        set(value) {
+            save { Settings.sortAll = value }
+            Sorting.stockChanged()
+        }
+    val sortHint: String
+        get() = labels.tr("stashbook.settings.sort.${if (sortAll) "all" else "best"}.hint", Sorting.key.translatedKeyMessage.string)
+    val ranges: List<Range> = Sorting.RANGES.map { blocks ->
+        Range(blocks, blocks?.let { labels.counted("stashbook.distance", it.toLong()) } ?: labels.tr("stashbook.settings.range.unlimited"))
+    }
+    var range: Range
+        get() = ranges.first { it.blocks == Settings.sortRange }
+        set(value) {
+            save { Settings.sortRange = value.blocks }
+            Sorting.stockChanged()
+        }
+
+    val leftPage: XmlPage = XmlPage.left(StashbookClient.id("settings"), this)
+    private val pages = mapOf(
+        Category.CAPTURE to XmlPage.right(StashbookClient.id("settings_capture"), this),
+        Category.LOOK to XmlPage.right(StashbookClient.id("settings_look"), this),
+        Category.MARKING to XmlPage.right(StashbookClient.id("settings_marking"), this),
+        Category.WORLDS to worlds.page,
+        Category.DATA to data.page,
+    )
+    val rightPage: XmlPage get() = pages.getValue(category)
+
+    fun refresh() {
         worlds.refresh()
         data.refresh()
     }
 
-    private fun flip(area: Area, option: KMutableProperty0<Boolean>, x: Double, y: Double): Boolean {
-        if (!area.contains(x, y)) return false
-        option.set(!option.get())
+    private fun save(change: () -> Unit) {
+        change()
         Settings.save()
-        return true
-    }
-
-    private fun switchSorting(x: Double, y: Double): Boolean =
-        flip(SORT_BUTTON, Settings::sortAll, x, y).also { if (it) Sorting.stockChanged() }
-
-    private fun nextRange(x: Double, y: Double): Boolean {
-        if (!RANGE_BUTTON.contains(x, y)) return false
-        val ranges = Sorting.RANGES
-        Settings.sortRange = ranges[(ranges.indexOf(Settings.sortRange) + 1) % ranges.size]
-        Settings.save()
-        Sorting.stockChanged()
-        return true
-    }
-
-    companion object {
-        val AUTO_BUTTON = Area(206, 32, 176, 17)
-        val BOOKMARK_BUTTON = Area(206, 108, 176, 17)
-        val WALLS_BUTTON = Area(206, 32, 176, 17)
-        val SORT_BUTTON = Area(206, 91, 176, 17)
-        val RANGE_BUTTON = Area(206, 150, 176, 17)
-
-        fun area(design: Design) = Area(206, 32 + design.ordinal * 28, 176, 26)
-        fun area(category: Category) = Area(14, category.y, 176, 16)
     }
 }

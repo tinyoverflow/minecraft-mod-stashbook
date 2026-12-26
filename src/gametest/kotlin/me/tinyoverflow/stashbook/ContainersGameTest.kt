@@ -5,7 +5,6 @@ import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.ContentsPage
 import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.HitGroup
 import me.tinyoverflow.stashbook.core.Stash
@@ -56,8 +55,7 @@ class ContainersGameTest : FabricClientGameTest {
             check(book.opened?.id == first.container.id) { "Rechts steht ${book.opened}" }
             check(first.count == first.container.slots.size.toLong()) { "Füllstand: $first" }
         }
-        // Überschrift 14, danach Zeilen zu je 22.
-        context.click(80.0, 53.0 + 14 + 22 + 11)
+        context.clickLeftEntry("containers") { it.containers.containers[1] }
         context.book { check(it.opened?.id == it.containers.groups.first().hits[1].container.id) { "Zweite Zeile öffnet ${it.opened}" } }
     }
 
@@ -95,14 +93,14 @@ class ContainersGameTest : FabricClientGameTest {
         val (first, second) = context.computeOnClient<List<String>, RuntimeException> { client ->
             (client.gui.screen() as BookScreen).containers.groups.first().hits.take(2).map { it.container.id }
         }
-        val button = ContentsPage.REMOVE_BUTTON
-        repeat(2) { context.click(button.centerX, button.centerY) }
+        context.confirm("remove")
         context.book { book ->
             check(book.stock.none { it.id == first }) { "Nicht entfernt" }
             check(book.opened?.id == second) { "Danach offen: ${book.opened}" }
         }
-        context.click(button.centerX, button.centerY)
-        context.book { check(it.stock.any { container -> container.id == second }) { "Rückfrage gilt noch vom vorigen Behälter" } }
+        context.ask("remove")
+        context.dismiss("remove")
+        context.book { check(it.stock.any { container -> container.id == second }) { "Ohne Bestätigung entfernt" } }
     }
 
     private fun empty(context: ClientGameTestContext) {

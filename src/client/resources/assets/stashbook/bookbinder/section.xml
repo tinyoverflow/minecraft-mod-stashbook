@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Überschrift eines Abschnitts mit einer Linie darunter. -->
+<Control xmlns="bookbinder">
+    <Parameter Name="Title" Required="True"/>
+    <Column Gap="1">
+        <TextLine Text="{Param Title}" Style="Heading"/>
+        <Line/>
+        <Spacer Size="1"/>
+    </Column>
+</Control>

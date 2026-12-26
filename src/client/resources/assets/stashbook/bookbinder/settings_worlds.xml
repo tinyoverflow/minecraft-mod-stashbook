@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Text stashbook.settings.worlds}">
+    <Column Gap="4">
+        <EntryView Name="worlds" Items="{Binding rows}" Selected="{Binding selected}" Height="*">
+            <Entry>
+                <Row Gap="4">
+                    <Column Gap="0" Width="*">
+                        <TextLine Text="{Binding name}"/>
+                        <TextLine Text="{Binding details}" Style="Muted"/>
+                    </Column>
+                    <my:player Visible="{Binding here}"/>
+                </Row>
+            </Entry>
+        </EntryView>
+        <TextLine Text="{Text stashbook.settings.worlds.name}" Style="Muted"/>
+        <TextInput Name="name" Hint="{Binding suggested}" Text="{Binding name}" MaxLength="{Binding maxLength}"/>
+        <Paragraph Text="{Text stashbook.settings.worlds.hint}" Style="Muted"/>
+        <ConfirmButton Name="delete" Text="{Text stashbook.settings.worlds.delete}" Style="Normal" Question="{Text stashbook.settings.delete.confirm}"
+                       Explanation="{Binding warning}" Confirm="{Text stashbook.settings.delete}" Click="{Binding delete}" Enabled="{Binding deletable}" Width="*"/>
+    </Column>
+</Page>

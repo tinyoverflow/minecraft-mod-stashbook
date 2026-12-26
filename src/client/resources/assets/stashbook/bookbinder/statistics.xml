@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Text stashbook.tab.statistics}">
+    <EmptyHint Title="{Binding emptyTitle}" Text="{Binding emptyText}" Visible="{Binding empty}"/>
+    <Column Gap="4" Height="*" Visible="{Binding !empty}">
+        <my:section Title="{Text stashbook.statistics.most}"/>
+        <EntryView Name="most" Items="{Binding most}" Select="{Binding open}" Columns="4" Height="Auto">
+            <Entry Tooltip="{Binding tooltip}">
+                <Column Gap="0" Align="Center">
+                    <ItemIcon Item="{Binding item}" Scale="2"/>
+                    <TextLine Text="{Binding tileCount}" Style="Number"/>
+                </Column>
+            </Entry>
+        </EntryView>
+        <Spacer Size="4"/>
+        <Column Gap="4" Visible="{Binding hasLeast}">
+            <my:section Title="{Text stashbook.statistics.least}"/>
+            <EntryView Name="least" Items="{Binding least}" Select="{Binding open}" Columns="6" Height="Auto">
+                <Entry Tooltip="{Binding tooltip}">
+                    <Column Gap="0" Align="Center">
+                        <ItemIcon Item="{Binding item}"/>
+                        <TextLine Text="{Binding tileCount}" Style="Number"/>
+                    </Column>
+                </Entry>
+            </EntryView>
+        </Column>
+        <Spacer/>
+        <TextLine Text="{Text stashbook.statistics.hint}" Style="Muted"/>
+    </Column>
+</Page>

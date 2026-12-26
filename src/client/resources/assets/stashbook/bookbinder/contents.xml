@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder">
+    <Column Gap="4">
+        <Row Gap="4">
+            <IconButton Name="back" Icon="Previous" Tooltip="{Text gui.back}" Click="{Binding close}" Visible="{Binding back}"/>
+            <ItemIcon Item="{Binding icon}"/>
+            <Column Gap="1" Width="*">
+                <TextLine Text="{Binding name}"/>
+                <TextLine Text="{Binding subtitle}" Style="Muted"/>
+            </Column>
+        </Row>
+        <Line/>
+        <ItemGrid Name="slots" Items="{Binding slots}" Height="*">
+            <ItemSlot Item="{Binding item}" Count="{Binding count}" Highlighted="{Binding highlighted}" Faded="{Binding faded}" Tooltip="{Binding tooltip}"/>
+        </ItemGrid>
+        <Column Gap="1">
+            <TextLine Text="{Binding seen}" Style="Muted"/>
+            <TextLine Text="{Binding filled}" Style="Muted"/>
+        </Column>
+        <Row Gap="4">
+            <ConfirmButton Name="remove" Text="{Text stashbook.action.remove}" Style="Normal" Question="{Text stashbook.action.remove.question}"
+                           Explanation="{Text stashbook.action.remove.hint}" Confirm="{Text stashbook.action.remove}" Click="{Binding remove}" Width="*"/>
+            <TextButton Name="mark" Text="{Binding markLabel}" Click="{Binding mark}" Enabled="{Binding canMark}" Style="Primary" Width="*"/>
+        </Row>
+    </Column>
+</Page>

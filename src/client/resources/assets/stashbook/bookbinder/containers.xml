@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:my="stashbook" Title="{Text stashbook.tab.containers}">
+    <Column Gap="4">
+        <SearchField Hint="{Text stashbook.containers.hint}" Text="{Binding query}"/>
+        <my:container_list Height="*" EmptyTitle="{Binding emptyTitle}" EmptyText="{Binding emptyText}"/>
+        <TextLine Text="{Binding summary}" Style="Muted" Visible="{Binding !empty}"/>
+    </Column>
+</Page>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ein Gegenstand oder eine Kategorie mit der Menge, wie in einem Inhaltsverzeichnis. -->
+<Control xmlns="bookbinder">
+    <Row Gap="3">
+        <ItemIcon Item="{Binding item}"/>
+        <TextLine Text="{Binding name}"/>
+        <Leader/>
+        <TextLine Text="{Binding count}" Style="Number"/>
+    </Row>
+</Control>

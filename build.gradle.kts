@@ -49,6 +49,12 @@ if (releaseTag != null) {
     }
 }
 
+// Die Seiten des Buchs gehören zum Client.
+sourceSets.test {
+    compileClasspath += sourceSets["client"].output + sourceSets["client"].compileClasspath
+    runtimeClasspath += sourceSets["client"].output + sourceSets["client"].runtimeClasspath
+}
+
 repositories {
     mavenLocal { content { includeGroup("me.tinyoverflow") } }
 }

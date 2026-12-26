@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Behälter unter Überschriften je Welt. Die Seite braucht containers, selected und markRow. -->
+<Control xmlns="bookbinder" xmlns:my="stashbook">
+    <Parameter Name="Panel" Default="False"/>
+    <Parameter Name="EmptyTitle"/>
+    <Parameter Name="EmptyText"/>
+    <EntryView Name="containers" Items="{Binding containers}" Selected="{Binding selected}" DoubleClick="{Binding markRow}" Height="*"
+               Panel="{Param Panel}" EmptyTitle="{Param EmptyTitle}" EmptyText="{Param EmptyText}">
+        <Entry Tooltip="{Binding tooltip}" Group="{Binding group}">
+            <my:container_row/>
+        </Entry>
+        <GroupHeader>
+            <Column Gap="0">
+                <Row Gap="4" Height="11" Align="End">
+                    <TextLine Text="{Binding world}" Style="Heading" Width="*"/>
+                    <my:player Visible="{Binding here}"/>
+                </Row>
+                <Line/>
+                <Spacer Size="1"/>
+            </Column>
+        </GroupHeader>
+    </EntryView>
+</Control>

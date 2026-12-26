@@ -9,3 +9,4 @@ run/
 docs/superpowers/
 .idea/
 core.*
+logs/

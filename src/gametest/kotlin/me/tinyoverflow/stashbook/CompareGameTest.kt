@@ -29,9 +29,9 @@ class CompareGameTest : FabricClientGameTest {
         context.input.typeChars("kupfer")
         context.waitTick()
         context.shot("$prefix-list")
-        context.point(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.pointRight("contents")
         context.shot("$prefix-hover")
-        context.click(BookScreen.CONTENTS_BUTTON.centerX, BookScreen.CONTENTS_BUTTON.centerY)
+        context.clickRight("contents")
         context.input.setCursorPos(1.0, 1.0)
         context.shot("$prefix-contents")
         for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS, Tab.SETTINGS)) {
