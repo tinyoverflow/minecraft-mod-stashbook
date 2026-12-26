@@ -6,7 +6,6 @@
   "stashbook.tab.search": "Search",
   "stashbook.tab.containers": "Containers",
   "stashbook.tab.settings": "Settings",
-  "stashbook.search.label": "Search:",
   "stashbook.search.hint": "Item …",
   "stashbook.search.empty": "Nothing found",
   "stashbook.search.sorted": "%s · by amount",

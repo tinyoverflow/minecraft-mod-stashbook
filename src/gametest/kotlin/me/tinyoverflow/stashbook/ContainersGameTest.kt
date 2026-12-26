@@ -57,7 +57,7 @@ class ContainersGameTest : FabricClientGameTest {
             check(first.count == first.container.slots.size.toLong()) { "Füllstand: $first" }
         }
         // Überschrift 14, danach Zeilen zu je 22.
-        context.click(80.0, 49.0 + 14 + 22 + 11)
+        context.click(80.0, 53.0 + 14 + 22 + 11)
         context.book { check(it.opened?.id == it.containers.groups.first().hits[1].container.id) { "Zweite Zeile öffnet ${it.opened}" } }
     }
 

@@ -58,6 +58,9 @@ class BookGameTest : FabricClientGameTest {
             check(book.results.size == 5) { "5 Treffer erwartet: ${book.results}" }
             check(book.results.map { it.count } == listOf(1472L, 640L, 192L, 96L, 41L)) { "Mengen: ${book.results}" }
             check(book.selected?.id == "minecraft:quartz") { "Auswahl: ${book.selected}" }
+            val nearest = book.groups.first().hits.first()
+            val shown = book.nearest.first()
+            check(shown.startsWith("${nearest.distance} Bl") && shown.endsWith(nearest.container.name!!)) { "Fundort: $shown" }
         }
         context.takeScreenshot("book-search-quarz")
     }
@@ -113,12 +116,12 @@ class BookGameTest : FabricClientGameTest {
     private fun selectingText(context: ClientGameTestContext) {
         context.openBook()
         context.input.typeChars("kupfer")
-        context.point(180.0, 35.0)
+        context.point(160.0, 40.0)
         context.input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT)
         context.waitTick()
-        context.point(20.0, 60.0)
+        context.point(20.0, 70.0)
         context.input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT)
-        context.point(180.0, 60.0)
+        context.point(180.0, 70.0)
         context.input.typeChars("quarz")
         context.waitTick()
         context.book { check(it.query == "quarz") { "Suchtext nach dem Auswählen: ${it.query}" } }
@@ -131,6 +134,9 @@ class BookGameTest : FabricClientGameTest {
         context.waitTick()
         context.book { check(it.query == "e") { "Suchtext: ${it.query}" } }
         context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitTick()
+        context.book { check(it.query.isEmpty()) { "Esc leert das Suchfeld nicht: ${it.query}" } }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
         context.waitTicks(2)
         context.onClient { check(it.gui.screen() == null) { "Esc schließt das Buch nicht" } }
     }
@@ -141,7 +147,7 @@ class BookGameTest : FabricClientGameTest {
         context.input.typeChars("quarz")
         context.waitTick()
         context.takeScreenshot("book-small")
-        context.click(100.0, 48.0 + 22 + 11)
+        context.click(100.0, 52.0 + 35 + 17)
         context.book { check(it.selected == it.results[1].item) { "Klick trifft ${it.selected}" } }
     }
 }

@@ -8,7 +8,7 @@ import me.tinyoverflow.stashbook.core.StoredContainer
 
 /** Links alle Behälter nach Welt, rechts der Inhalt des gewählten. */
 class ContainersPage(private val labels: Labels, private val find: ((StoredContainer) -> Boolean) -> List<HitGroup>) {
-    private val list = ContainerList(labels, Area(14, 48, 176, 146), 185, onPanel = false)
+    private val list = ContainerList(labels, Area(14, 52, 176, 142), 185, onPanel = false)
     var query = ""
         private set
     var contents: ContentsPage? = null
