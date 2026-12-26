@@ -2,6 +2,8 @@ package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.BookbinderScreen
+import me.tinyoverflow.bookbinder.api.widget.SortOrder
+import me.tinyoverflow.stashbook.client.SearchField
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.core.BlockPoint
@@ -19,6 +21,7 @@ class BookGameTest : FabricClientGameTest {
             opensWithRebindableKey(context)
             grid(context)
             search(context)
+            ordering(context)
             nothingFound(context)
             longNamesAndScrolling(context)
             contents(context)
@@ -68,6 +71,29 @@ class BookGameTest : FabricClientGameTest {
         context.takeScreenshot("book-search-quarz")
         context.point(60.0, 70.0)
         context.takeScreenshot("book-search-tooltip")
+    }
+
+    private fun ordering(context: ClientGameTestContext) {
+        fun order(field: SearchField, descending: Boolean) = context.book { it.order(SortOrder(field.ordinal, descending)) }
+        context.openBook()
+        context.input.typeChars("quarz")
+        context.waitTick()
+        order(SearchField.NAME, false)
+        val names = context.computeOnClient<List<String>, RuntimeException> { client -> (client.gui.screen() as BookScreen).run { results.map { nameOf(it.item) } } }
+        check(names.size == 5 && names == names.sortedWith(java.text.Collator.getInstance(java.util.Locale.GERMAN))) { "Nach Name: $names" }
+        order(SearchField.AMOUNT, false)
+        context.book { book -> check(book.results.first().count == 41L) { "Kleinste Menge zuerst: ${book.results}" } }
+        order(SearchField.DISTANCE, false)
+        context.waitTicks(3)
+        context.book { book ->
+            val distances = book.nearest.map { it.substringBefore(" Bl").toIntOrNull() ?: Int.MAX_VALUE }
+            check(distances == distances.sorted()) { "Nach Entfernung: ${book.nearest}" }
+        }
+        context.click(178.0, 40.0)
+        context.waitTicks(12)
+        context.takeScreenshot("book-search-order")
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        order(SearchField.AMOUNT, true)
     }
 
     private fun nothingFound(context: ClientGameTestContext) {

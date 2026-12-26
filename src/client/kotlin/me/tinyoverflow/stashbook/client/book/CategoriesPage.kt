@@ -54,7 +54,7 @@ class CategoriesPage(private val labels: Labels, val places: PlacesPage, private
 
     private fun scrollOf(page: XmlPage) = page.find("list", EntryView::class.java).orElse(null)?.scroll
 
-    private fun sorted(count: Int) = labels.tr("stashbook.search.sorted", labels.counted("stashbook.items", count.toLong()))
+    private fun sorted(count: Int) = labels.tr("stashbook.search.sorted.amount", labels.counted("stashbook.items", count.toLong()))
 
     /** Neuer Bestand. Gruppe und Item bleiben gewählt, wenn es sie noch gibt. */
     fun show(all: List<ItemTotal>) {

@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Page xmlns="bookbinder" Title="{Text stashbook.title}">
     <Column Gap="4">
-        <SearchField Hint="{Text stashbook.search.hint}" Text="{Binding query}"/>
+        <SearchField Hint="{Text stashbook.search.hint}" Text="{Binding query}" Order="{Binding order}">
+            <SortField Name="{Text stashbook.sorted.amount}" Descending="True"/>
+            <SortField Name="{Text stashbook.sorted.name}"/>
+            <SortField Name="{Text stashbook.sorted.distance}"/>
+        </SearchField>
         <EntryView Name="grid" Items="{Binding found}" Selected="{Binding selected}" Columns="6" Visible="{Binding !searching}" Height="*"
                    EmptyTitle="{Binding emptyTitle}" EmptyText="{Binding emptyText}">
             <Entry Tooltip="{Binding tooltip}">

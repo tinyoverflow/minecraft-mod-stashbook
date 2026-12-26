@@ -6,6 +6,7 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen
 import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.SearchQuery
 import me.tinyoverflow.bookbinder.api.widget.BookWidget
+import me.tinyoverflow.bookbinder.api.widget.SortOrder
 import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.stashbook.client.BookHost
 import me.tinyoverflow.stashbook.client.Marker
@@ -19,6 +20,7 @@ import me.tinyoverflow.stashbook.core.Stash
 import me.tinyoverflow.stashbook.core.StashState
 import me.tinyoverflow.stashbook.core.StoredContainer
 import me.tinyoverflow.stashbook.core.WorldKey
+import me.tinyoverflow.stashbook.core.distances
 import me.tinyoverflow.stashbook.core.locate
 import me.tinyoverflow.stashbook.core.overview
 import me.tinyoverflow.stashbook.core.totals
@@ -47,7 +49,7 @@ class BookScreen(
 
     /** Inhalt eines Behälters, der von einer anderen Seite aus geöffnet wurde. */
     private val found = ContentsPage(labels, this, back = true)
-    private val search = SearchPage(labels, all, places(back = false), ::closeContents)
+    private val search = SearchPage(labels, all, places(back = false), { distances(stock, world, player) }, ::closeContents)
     val containers = ContainersPage(labels, this) { overview(stock, world, player, it) }
     val categories = CategoriesPage(labels, places(back = true), ::closeContents)
     val statistics = StatisticsPage(labels, places(back = true), this, ::closeContents)
@@ -134,6 +136,10 @@ class BookScreen(
 
     fun search(text: String) {
         search.query = SearchQuery.of(text)
+    }
+
+    fun order(order: SortOrder) {
+        search.order = order
     }
 
     override fun open(hit: Hit, wanted: ItemKey?) = found.show(hit, wanted)

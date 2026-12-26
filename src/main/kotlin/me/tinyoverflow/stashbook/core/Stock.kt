@@ -48,6 +48,19 @@ fun List<ItemTotal>.matching(query: String, nameOf: (ItemKey) -> String): List<I
     return filter { needle in nameOf(it.item).lowercase() || needle in it.item.id.lowercase() }
 }
 
+/** Zu jedem Item die Entfernung zum nächsten Behälter in dieser Welt, auch wenn es dort verpackt ist. */
+fun distances(containers: List<StoredContainer>, current: WorldKey, player: BlockPoint): Map<ItemKey, Int> {
+    val nearest = HashMap<ItemKey, Int>()
+    for (container in containers) {
+        val distance = container.places.filter { it.world == current }.minOfOrNull { it.pos.distanceTo(player) } ?: continue
+        for (entry in container.slots) {
+            nearest.merge(entry.item, distance, ::minOf)
+            for (inner in entry.contents) nearest.merge(inner.item, distance, ::minOf)
+        }
+    }
+    return nearest
+}
+
 /** Fundorte: aktuelle Welt nach Entfernung, dann Endertruhen ohne Ort, dann andere Welten desselben Servers nach Menge. */
 fun locate(containers: List<StoredContainer>, item: ItemKey, current: WorldKey, player: BlockPoint): List<HitGroup> {
     val hits = containers.filter { it.server == current.server }.mapNotNull { hit(it, item, current, player) }
