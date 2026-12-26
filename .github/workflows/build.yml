@@ -27,6 +27,9 @@ jobs:
           java-version: 25
           cache: gradle
 
+      - name: Build Bookbinder
+        run: tools/bookbinder.sh
+
       - name: Build
         run: ./gradlew build
 
@@ -55,6 +58,9 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: gradle
+
+      - name: Build Bookbinder
+        run: tools/bookbinder.sh
 
       - name: Build
         run: ./gradlew build changelog
