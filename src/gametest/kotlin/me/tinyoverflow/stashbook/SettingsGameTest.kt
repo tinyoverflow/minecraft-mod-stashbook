@@ -1,9 +1,12 @@
 package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
-import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings
+import me.tinyoverflow.bookbinder.api.widget.EntryView
+import me.tinyoverflow.bookbinder.api.widget.SettingRow
+import me.tinyoverflow.bookbinder.api.widget.TextInput
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
@@ -12,54 +15,65 @@ import me.tinyoverflow.stashbook.client.StashStore
 import me.tinyoverflow.stashbook.client.WorldProbe
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.SettingsPage.Category
 import me.tinyoverflow.stashbook.core.BlockPoint
+import me.tinyoverflow.stashbook.core.Capture
+import me.tinyoverflow.stashbook.core.Place
+import me.tinyoverflow.stashbook.core.StashState
 import me.tinyoverflow.stashbook.core.StorageKind
-import kotlin.io.path.name
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.gui.screens.TitleScreen
 import java.nio.file.Files
+import kotlin.io.path.name
 
-/** Kategorien, Welten und Löschen. */
+/** Das Kapitel von Stashbook im gemeinsamen Buch mit den Einstellungen: Werte, Welten und Löschen, mit dem echten Bestand. */
 class SettingsGameTest : FabricClientGameTest {
+    private val folder = FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("servers")
+
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
+        context.window(1920, 1080, 3)
+        withoutWorld(context)
         context.worldBuilder().create().use { game ->
             context.platform(game)
-            context.window(1680, 944, 4)
-            screenshots(context)
             hiddenBookmark(context, game)
-            sortRange(context)
+            sorting(context)
+            fillStock(context)
+            screenshots(context)
             renameWorld(context)
             deleteWorld(context)
             deleteAll(context)
-            storedOnDisk(context, game)
         }
     }
 
+    /** Das echte Buch auf dem Reiter mit den Behältern, dahinter die Einstellungen. */
     private fun open(context: ClientGameTestContext, category: Category) {
-        context.openBook()
-        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
-        context.category(category)
+        context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!, FAR, Session) }
+        context.waitTick()
+        context.openTab(Tab.CONTAINERS)
+        context.openSettings(category)
     }
 
-    private fun click(context: ClientGameTestContext, area: Area) = context.click(area.centerX, area.centerY)
+    /** Zurück in dasselbe Buch. */
+    private fun back(context: ClientGameTestContext) {
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitTicks(2)
+        context.book { check(it.tab.id == Tab.CONTAINERS.id) { "Zurück auf ${it.tab.id}" } }
+    }
 
-    private fun screenshots(context: ClientGameTestContext) {
-        for (category in Category.entries) {
-            open(context, category)
-            context.book { check(it.settings.category == category) { "Offen: ${it.settings.category}" } }
-            context.takeScreenshot("settings-${category.name.lowercase()}")
-        }
-        for (design in listOf(Design.DARK, Design.PACK)) {
-            Skins.setDesign(design)
-            open(context, Category.WORLDS)
-            context.takeScreenshot("settings-worlds-${design.name.lowercase()}")
-        }
-        Skins.setDesign(Design.LIGHT)
+    private fun withoutWorld(context: ClientGameTestContext) {
+        context.setScreen { BookbinderSettings.createScreen(TitleScreen(), "stashbook") }
+        context.waitTick()
+        context.openCategory(Category.WORLDS)
+        context.takeScreenshot("settings-no-world")
+        check(context.settings(TextInput::class.java).isEmpty()) { "Welten ohne Welt" }
+        context.openCategory(Category.CAPTURE)
+        check(context.settings(SettingRow::class.java).size == 2) { "Schalter fehlen im Hauptmenü" }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitForScreen(TitleScreen::class.java)
     }
 
     private fun hiddenBookmark(context: ClientGameTestContext, game: TestSingleplayerContext) {
@@ -74,7 +88,7 @@ class SettingsGameTest : FabricClientGameTest {
         }
         shown(true)
         open(context, Category.CAPTURE)
-        context.clickRight("bookmark")
+        context.click(context.areaOf(context.setting<SettingRow>(1)))
         context.onClient {
             Settings.load()
             check(!Settings.showBookmark && !Settings.autoTrack) { "Nicht gespeichert" }
@@ -84,18 +98,18 @@ class SettingsGameTest : FabricClientGameTest {
         context.onClient { Settings.showBookmark = true; Settings.save() }
     }
 
-    private fun sortRange(context: ClientGameTestContext) {
+    private fun sorting(context: ClientGameTestContext) {
         open(context, Category.MARKING)
-        context.choose("sort", 1, 2)
+        context.choose(1, 1, 2)
         context.onClient {
             Settings.load()
             check(Settings.sortAll) { "Alle Kisten nicht gespeichert" }
         }
-        context.input.setCursorPos(1.0, 1.0)
+        context.waitTicks(12)
         context.takeScreenshot("settings-marking-all")
-        context.choose("sort", 0, 2)
+        context.choose(1, 0, 2)
         for (expected in listOf(128, null, 32, 64)) {
-            context.choose("range", Sorting.RANGES.indexOf(expected), Sorting.RANGES.size)
+            context.choose(2, Sorting.RANGES.indexOf(expected), Sorting.RANGES.size)
             context.onClient {
                 Settings.load()
                 check(Settings.sortRange == expected) { "Reichweite: ${Settings.sortRange} statt $expected" }
@@ -104,103 +118,113 @@ class SettingsGameTest : FabricClientGameTest {
         context.closeScreen()
     }
 
+    /** Weit weg vom Spieler, sonst fehlen die Behälter beim Nachsehen und werden vergessen. */
+    private fun fillStock(context: ClientGameTestContext) = context.onClient {
+        val world = WorldProbe.current!!
+        for (container in DemoStock.containers(world, FAR)) {
+            val place = container.places.firstOrNull() ?: Place(world, FAR)
+            Session.stash!!.track(Capture(place, null, container.kind, container.name, container.size, container.slots, container.lastSeen))
+        }
+        Session.changed(Session.stash!!)
+    }
+
+    private fun screenshots(context: ClientGameTestContext) {
+        for (category in Category.entries) {
+            open(context, category)
+            context.takeScreenshot("settings-${category.name.lowercase()}")
+        }
+        for (design in listOf(Design.DARK, Design.PACK)) {
+            Skins.setDesign(design)
+            open(context, Category.WORLDS)
+            context.takeScreenshot("settings-worlds-${design.name.lowercase()}")
+        }
+        Skins.setDesign(Design.LIGHT)
+        context.window(854, 480, 2)
+        open(context, Category.WORLDS)
+        context.takeScreenshot("settings-worlds-small")
+        context.window(1920, 1080, 3)
+    }
+
+    private fun titles(context: ClientGameTestContext): List<String> =
+        context.computeOnClient<List<String>, RuntimeException> { (it.gui.screen() as BookScreen).containers.titles }
+
     private fun renameWorld(context: ClientGameTestContext) {
         open(context, Category.WORLDS)
-        context.input.typeChars("verirrt")
-        context.waitTick()
-        context.book { check(it.settings.worlds.name.isEmpty()) { "Feld nimmt ohne Klick Eingaben an" } }
-        // Zweite Zeile: der Nether.
-        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
-        context.book { check(it.settings.worlds.selected == it.settings.worlds.rows[1]) { "Auswahl: ${it.settings.worlds.selected}" } }
-        context.clickRight("name")
+        chooseNether(context)
+        context.click(context.areaOf(context.setting<TextInput>()))
         context.input.typeChars("Tiefe Hölle")
         context.waitTick()
         context.input.setCursorPos(1.0, 1.0)
         context.takeScreenshot("settings-worlds-named")
-        click(context, BookScreen.tabArea(Tab.CONTAINERS))
-        context.input.setCursorPos(1.0, 1.0)
-        context.book { book ->
-            check(book.containers.titles.contains("Tiefe Hölle")) { "Überschriften: ${book.containers.titles}" }
-        }
+        back(context)
+        check("Tiefe Hölle" in titles(context)) { "Überschriften: ${titles(context)}" }
         context.takeScreenshot("containers-named")
-        click(context, BookScreen.tabArea(Tab.SETTINGS))
-        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
-        context.clickRight("name")
+        saved(context) { state -> check(state.worlds.any { it.name == "Tiefe Hölle" }) { "${state.worlds}" } }
+
+        context.openSettings(Category.WORLDS)
+        chooseNether(context)
+        context.click(context.areaOf(context.setting<TextInput>()))
         repeat(12) { context.input.pressKey(InputConstants.KEY_BACKSPACE) }
         context.waitTick()
-        click(context, BookScreen.tabArea(Tab.CONTAINERS))
-        context.book { check("Nether" in it.containers.titles) { "Vorschlag fehlt: ${it.containers.titles}" } }
+        back(context)
+        check("Nether" in titles(context)) { "Vorschlag fehlt: ${titles(context)}" }
+    }
+
+    /** Zweite Zeile, die erste ist die aktuelle Welt. */
+    private fun chooseNether(context: ClientGameTestContext) {
+        @Suppress("UNCHECKED_CAST")
+        val worlds = context.setting<EntryView<*>>() as EntryView<Any>
+        context.click(context.onSettings { checkNotNull(worlds.getEntryArea(worlds.entries[1])) })
     }
 
     private fun deleteWorld(context: ClientGameTestContext) {
         open(context, Category.WORLDS)
-        context.clickRightEntry("worlds") { it.settings.worlds.rows[1] }
-        val before = context.computeOnClient<Int, RuntimeException> { (it.gui.screen() as BookScreen).stock.size }
-        context.ask("delete")
-        context.book { check(it.stock.size == before) { "Ohne Rückfrage gelöscht" } }
+        chooseNether(context)
+        val before = tracked.size
+        context.ask()
+        check(tracked.size == before) { "Ohne Rückfrage gelöscht" }
         context.takeScreenshot("settings-worlds-confirm")
-        context.dismiss("delete")
-        context.book { check(it.stock.size == before) { "Trotz Abbruch gelöscht" } }
-        context.confirm("delete")
-        context.book { book ->
-            check(book.stock.size < before && book.settings.worlds.worlds.size == 1) { "Nicht gelöscht: ${book.settings.worlds.worlds}" }
-            check(book.stock.any { it.kind == StorageKind.ENDER_CHEST }) { "Endertruhe gelöscht" }
-        }
+        context.dismiss()
+        check(tracked.size == before) { "Trotz Abbruch gelöscht" }
+        context.confirm()
+        check(tracked.size < before && tracked.any { it.kind == StorageKind.ENDER_CHEST }) { "Falsch gelöscht: ${tracked.map { it.name }}" }
+        check(context.setting<EntryView<*>>().entries.size == 1) { "Die Welt steht noch da" }
+        back(context)
+        context.book { check(it.stock.size == tracked.size && "Nether" !in it.containers.titles) { "Das Buch zeigt noch ${it.containers.titles}" } }
     }
 
     private fun deleteAll(context: ClientGameTestContext) {
-        open(context, Category.DATA)
-        context.ask("delete")
-        context.book { check(!it.isEmpty) { "Ohne Rückfrage gelöscht" } }
-        context.takeScreenshot("settings-data-confirm")
-        context.dismiss("delete")
-        context.confirm("delete")
-        context.book { check(it.isEmpty) { "Nicht gelöscht" } }
-        click(context, BookScreen.tabArea(Tab.SEARCH))
-        context.book { check(it.results.isEmpty() && it.selected == null) { "Suche zeigt noch ${it.results.size}" } }
-    }
-
-    /** Mit dem echten Bestand: Name und Löschen kommen in der Datei an. */
-    private fun storedOnDisk(context: ClientGameTestContext, game: TestSingleplayerContext) {
-        val folder = FabricLoader.getInstance().gameDir.resolve("stashbook").resolve("servers")
-        fun saved() = StashStore(folder).load(Session.stash!!.state.server).state
-        context.onClient { Settings.autoTrack = true }
-        context.openAt(2, 0)
-        context.closeContainer()
-        context.onClient { Settings.autoTrack = false }
-        fun openReal(category: Category) {
-            context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!, BlockPoint(0, 64, 0), Session) }
-            context.waitTick()
-            click(context, BookScreen.tabArea(Tab.SETTINGS))
-            context.category(category)
-        }
-        openReal(Category.WORLDS)
-        context.clickRight("name")
-        context.input.typeChars("Basis")
-        context.waitTick()
-        context.onClient {
-            Session.flush()
-            check(saved().worlds.single { world -> world.key == WorldProbe.current }.name == "Basis") { "${saved().worlds}" }
-            check(saved().containers.size == 1) { "${saved().containers}" }
-        }
         // Auch Sicherungen anderer Testwelten liegen hier. Verschwinden darf nur die eigene.
         fun backups() = Files.list(folder).use { files -> files.map { it.name }.filter { it.endsWith(".bak") }.toList().toSet() }
+        context.onClient { Session.flush() }
         val before = backups()
-        openReal(Category.DATA)
-        context.confirm("delete")
-        context.onClient {
-            Session.flush()
-            check(saved().containers.isEmpty() && saved().worlds.single().name == null) { "${saved()}" }
+        open(context, Category.DATA)
+        context.ask()
+        check(tracked.isNotEmpty()) { "Ohne Rückfrage gelöscht" }
+        context.takeScreenshot("settings-data-confirm")
+        context.dismiss()
+        context.confirm()
+        check(tracked.isEmpty()) { "Nicht gelöscht" }
+        saved(context) { state ->
+            check(state.containers.isEmpty() && state.worlds.single().name == null) { "$state" }
             val gone = before - backups()
             check(gone.size == 1 && gone.single().startsWith("singleplayer_")) { "Vorher $before, verschwunden: $gone" }
-            check(StashStore(folder).load(Session.stash!!.state.server).problem == null) { "Neuer Stand nicht lesbar" }
         }
+        back(context)
+        context.openTab(Tab.SEARCH)
+        context.book { check(it.isEmpty && it.results.isEmpty() && it.selected == null) { "Suche zeigt noch ${it.results.size}" } }
         context.closeScreen()
     }
-}
 
-internal fun ClientGameTestContext.category(category: Category) {
-    clickLeftEntry("categories") { category }
-    input.setCursorPos(1.0, 1.0)
-    waitTick()
+    /** Der Stand auf der Festplatte. */
+    private fun saved(context: ClientGameTestContext, action: (StashState) -> Unit) = context.onClient {
+        Session.flush()
+        val (state, problem) = StashStore(folder).load(Session.stash!!.state.server)
+        check(problem == null) { "Nicht lesbar: $problem" }
+        action(state)
+    }
+
+    private companion object {
+        val FAR = BlockPoint(20_000, FLOOR, 20_000)
+    }
 }

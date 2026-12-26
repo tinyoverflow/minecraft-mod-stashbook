@@ -1,9 +1,12 @@
 package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.bookbinder.api.Area
+import me.tinyoverflow.bookbinder.api.BookbinderScreen
 import me.tinyoverflow.bookbinder.api.widget.BookOverlay
 import me.tinyoverflow.bookbinder.api.widget.BookWidget
+import me.tinyoverflow.bookbinder.api.widget.ConfirmButton
 import me.tinyoverflow.bookbinder.api.widget.EntryView
+import me.tinyoverflow.bookbinder.api.widget.SettingRow
 import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -15,7 +18,7 @@ private fun BookScreen.widget(page: XmlPage?, name: String): BookWidget =
 private fun <T> ClientGameTestContext.read(action: (BookScreen) -> T): T =
     computeOnClient<T, RuntimeException> { action(it.gui.screen() as BookScreen) }
 
-private fun ClientGameTestContext.click(area: Area) = click(area.centerX, area.centerY)
+internal fun ClientGameTestContext.click(area: Area) = click(area.centerX, area.centerY)
 
 /** Zeigt auf ein Element der rechten Seite. */
 internal fun ClientGameTestContext.pointRight(name: String) {
@@ -42,38 +45,75 @@ internal fun ClientGameTestContext.entryArea(page: (BookScreen) -> XmlPage?, nam
 internal fun ClientGameTestContext.clickLeftEntry(name: String, entry: (BookScreen) -> Any) = click(entryArea({ it.leftPage }, name, entry))
 internal fun ClientGameTestContext.clickRightEntry(name: String, entry: (BookScreen) -> Any) = click(entryArea({ it.rightPage }, name, entry))
 
-/** Drückt einen Knopf mit Rückfrage und wartet, bis der Zettel offen ist. */
-internal fun ClientGameTestContext.ask(name: String) {
-    openNote(name)
+internal fun ClientGameTestContext.openTab(tab: BookScreen.Tab) =
+    click(read { checkNotNull(it.getTabArea(tab.id)) { "Kein Reiter für $tab" } })
+
+/** Kategorien im Kapitel von Stashbook, in ihrer Reihenfolge. */
+internal enum class Category { CAPTURE, MARKING, WORLDS, DATA }
+
+/** Öffnet die Einstellungen aus dem Buch heraus, das gerade offen ist. */
+internal fun ClientGameTestContext.openSettings(category: Category) {
+    click(read { checkNotNull(it.settingsTabArea) { "Kein Reiter für die Einstellungen" } })
+    openCategory(category)
+}
+
+internal fun ClientGameTestContext.openCategory(category: Category) {
+    click(onSettings { book ->
+        @Suppress("UNCHECKED_CAST")
+        val list = book.tab.left().widgets().filterIsInstance<EntryView<*>>().single() as EntryView<Any>
+        checkNotNull(list.getEntryArea(list.entries[category.ordinal])) { "$category ist nicht zu sehen" }
+    })
+    input.setCursorPos(1.0, 1.0)
+    waitTicks(12)
+}
+
+internal fun <T> ClientGameTestContext.onSettings(action: (BookbinderScreen) -> T): T =
+    computeOnClient<T, RuntimeException> { action(it.gui.screen() as BookbinderScreen) }
+
+private fun tree(widgets: List<BookWidget>): List<BookWidget> = widgets.flatMap { listOf(it) + tree(it.children) }
+
+/** Das Element Nummer [index] dieser Art auf der rechten Seite der Einstellungen. */
+internal inline fun <reified T : BookWidget> ClientGameTestContext.setting(index: Int = 0): T = settings(T::class.java)[index]
+
+internal fun <T : BookWidget> ClientGameTestContext.settings(type: Class<T>): List<T> =
+    onSettings { tree(it.tab.right().widgets()).filterIsInstance(type).filter { it.isVisible } }
+
+internal fun ClientGameTestContext.areaOf(widget: BookWidget): Area = onSettings { widget.area }
+
+/** Der einzige Knopf mit Rückfrage auf der rechten Seite. */
+private fun ClientGameTestContext.confirmButton(): ConfirmButton = settings(ConfirmButton::class.java).single()
+
+/** Drückt den Knopf mit Rückfrage und wartet, bis der Zettel offen ist. */
+internal fun ClientGameTestContext.ask() {
+    openNote(confirmButton())
 }
 
 /** Bestätigt auch die Rückfrage. */
-internal fun ClientGameTestContext.confirm(name: String) {
-    val note = openNote(name)
-    fun buttons(widget: BookWidget): List<BookWidget> = widget.children.flatMap { listOf(it) + buttons(it) }
+internal fun ClientGameTestContext.confirm() {
+    val note = openNote(confirmButton())
     // Der letzte Knopf bestätigt.
-    click(read { buttons(note).last { it.children.isEmpty() }.area })
+    click(onSettings { tree(note.children).last { it.children.isEmpty() }.area })
     waitFor { !note.isShowing }
 }
 
-/** Wählt den Wert Nummer [index] auf dem ausgeklappten Zettel. */
-internal fun ClientGameTestContext.choose(name: String, index: Int, count: Int) {
-    val note = openNote(name)
-    val area = read { note.area }
+/** Wählt in Zeile [row] den Wert Nummer [index] auf dem ausgeklappten Zettel. */
+internal fun ClientGameTestContext.choose(row: Int, index: Int, count: Int) {
+    val note = openNote(setting<SettingRow>(row))
+    val area = onSettings { note.area }
     click(area.centerX, area.y + area.h * (index + 0.5) / count)
     waitFor { !note.isShowing }
 }
 
 /** Schließt den offenen Zettel, ohne etwas zu wählen. */
-internal fun ClientGameTestContext.dismiss(name: String) {
-    val note = read { checkNotNull(it.widget(it.rightPage, name).overlay) }
+internal fun ClientGameTestContext.dismiss() {
+    val note = checkNotNull(confirmButton().overlay)
     click(5.0, 5.0)
     waitFor { !note.isShowing }
 }
 
-private fun ClientGameTestContext.openNote(name: String): BookOverlay {
-    clickRight(name)
-    val note = read { checkNotNull(it.widget(it.rightPage, name).overlay) { "„$name“ öffnet nichts" } }
+private fun ClientGameTestContext.openNote(widget: BookWidget): BookOverlay {
+    click(areaOf(widget))
+    val note = onSettings { checkNotNull(widget.overlay) { "$widget öffnet nichts" } }
     waitFor { note.acceptsClick(true) }
     return note
 }

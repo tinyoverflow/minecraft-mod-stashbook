@@ -1,6 +1,7 @@
 package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
+import me.tinyoverflow.bookbinder.api.BookbinderScreen
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.core.BlockPoint
@@ -179,7 +180,7 @@ internal fun ClientGameTestContext.openBook() {
 /** Zeigt auf einen Punkt in Buchkoordinaten. */
 internal fun ClientGameTestContext.point(x: Double, y: Double) {
     val (px, py) = computeOnClient<Pair<Double, Double>, RuntimeException> { client ->
-        val (gx, gy) = (client.gui.screen() as BookScreen).toScreen(x, y)
+        val (gx, gy) = (client.gui.screen() as BookbinderScreen).run { screenX(x) to screenY(y) }
         gx * client.window.guiScale to gy * client.window.guiScale
     }
     input.setCursorPos(px, py)

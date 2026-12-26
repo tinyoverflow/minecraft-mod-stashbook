@@ -124,13 +124,13 @@ class StoredBookGameTest : FabricClientGameTest {
         pressB(context)
         type(context, "diamant")
         context.clickRight("contents")
-        context.ask("remove")
+        context.ask()
         context.onClient { check(tracked.size == 1) { "Ohne Rückfrage entfernt" } }
         context.takeScreenshot("stored-remove")
         // Ein Klick daneben nimmt die Rückfrage zurück.
-        context.dismiss("remove")
+        context.dismiss()
         context.onClient { check(tracked.size == 1) { "Trotz Abbruch entfernt" } }
-        context.confirm("remove")
+        context.confirm()
         context.onClient { check(tracked.isEmpty()) { "Nicht entfernt" } }
         context.book { check(it.opened == null && it.results.isEmpty() && it.query == "diamant") { "Buch zeigt alten Stand" } }
         context.closeScreen()

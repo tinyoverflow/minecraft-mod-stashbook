@@ -60,7 +60,7 @@ Full containers are skipped in both views. Containers count up to 64 blocks away
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 
-Both keys can be changed in Minecraft's own controls menu. All other settings are on the last tab of the book.
+Both keys can be changed in Minecraft's own controls menu. All other settings are in the book too, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order.
 
 ## Your data
 

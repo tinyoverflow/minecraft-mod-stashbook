@@ -18,6 +18,12 @@
         "adapter": "kotlin",
         "value": "me.tinyoverflow.stashbook.client.StashbookClient"
       }
+    ],
+    "bookbinder": [
+      {
+        "adapter": "kotlin",
+        "value": "me.tinyoverflow.stashbook.client.StashbookSettings"
+      }
     ]
   },
   "mixins": [{ "config": "stashbook.client.mixins.json", "environment": "client" }],

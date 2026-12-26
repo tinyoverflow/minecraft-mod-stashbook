@@ -1,6 +1,5 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.BookPage
 import me.tinyoverflow.bookbinder.api.BookTab
 import me.tinyoverflow.bookbinder.api.BookbinderScreen
@@ -17,6 +16,7 @@ import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.ItemTotal
 import me.tinyoverflow.stashbook.core.Stash
+import me.tinyoverflow.stashbook.core.StashState
 import me.tinyoverflow.stashbook.core.StoredContainer
 import me.tinyoverflow.stashbook.core.WorldKey
 import me.tinyoverflow.stashbook.core.locate
@@ -24,6 +24,7 @@ import me.tinyoverflow.stashbook.core.overview
 import me.tinyoverflow.stashbook.core.totals
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -50,20 +51,9 @@ class BookScreen(
     val containers = ContainersPage(labels, this) { overview(stock, world, player, it) }
     val categories = CategoriesPage(labels, places(back = true), ::closeContents)
     val statistics = StatisticsPage(labels, places(back = true), this, ::closeContents)
-    val settings = SettingsPage(
-        labels,
-        WorldsPage(labels, stash, world, renamed = ::worldRenamed) {
-            host.changed(stash)
-            refresh()
-        },
-        DataPage(labels, stash) {
-            host.wiped(stash)
-            refresh()
-        },
-    )
 
-    /** Seit dem letzten Aufbau der Listen hat eine Welt einen anderen Namen bekommen. */
-    private var staleNames = false
+    /** Woraus die Listen gebaut sind. Die Einstellungen können Welten umbenennen und löschen, während das Buch dahinter wartet. */
+    private var shown: StashState = stash.state
     private var open = Tab.SEARCH
 
     /** Fundorte der offenen Seite, verdeckt von [found]. */
@@ -72,7 +62,7 @@ class BookScreen(
             Tab.SEARCH -> search.places
             Tab.CATEGORIES -> categories.places
             Tab.STATISTICS -> statistics.places
-            Tab.CONTAINERS, Tab.SETTINGS -> null
+            Tab.CONTAINERS -> null
         }
 
     val isEmpty get() = stock.isEmpty()
@@ -99,7 +89,6 @@ class BookScreen(
     val leftPage: XmlPage get() = leftPage(open)
     val rightPage: XmlPage?
         get() = when {
-            open == Tab.SETTINGS -> settings.rightPage
             isEmpty -> null
             open == Tab.CONTAINERS -> containers.contents.page
             found.present -> found.page
@@ -116,7 +105,6 @@ class BookScreen(
         Tab.CATEGORIES -> categories.leftPage
         Tab.CONTAINERS -> containers.page
         Tab.STATISTICS -> statistics.leftPage
-        Tab.SETTINGS -> settings.leftPage
     }
 
     /** Je nach Auswahl steht rechts eine andere Seite. */
@@ -129,14 +117,19 @@ class BookScreen(
     }
 
     override fun tabs(): List<BookTab> = Tab.entries.map {
-        BookTab(StashbookClient.id(it.name.lowercase()), Component.translatable(it.title), { ItemStack(it.item()) }, leftPage(it), right)
+        BookTab(it.id, Component.translatable(it.title), { ItemStack(it.item()) }, leftPage(it), right)
+    }
+
+    override fun getBookId(): Identifier = ID
+
+    override fun initBook() {
+        if (stash.state != shown) refresh()
     }
 
     override fun tabOpened(tab: BookTab) {
-        open = Tab.entries.first { it.name.lowercase() == tab.id.path }
+        open = Tab.entries.first { it.id == tab.id }
         closeContents()
-        if (open == Tab.SETTINGS) return settings.refresh()
-        if (staleNames) refresh() else showOverviews()
+        showOverviews()
     }
 
     fun search(text: String) {
@@ -162,14 +155,9 @@ class BookScreen(
         onClose()
     }
 
-    private fun worldRenamed() {
-        host.changed(stash)
-        staleNames = true
-    }
-
     private fun refresh() {
-        staleNames = false
-        stock = stash.state.containers
+        shown = stash.state
+        stock = shown.containers
         all = totals(stock, world.server)
         closeContents()
         search.refresh(all)
@@ -184,18 +172,17 @@ class BookScreen(
         else -> Unit
     }
 
-    fun toScreen(x: Double, y: Double): Pair<Double, Double> = screenX(x) to screenY(y)
-
     enum class Tab(val item: () -> Item, val title: String) {
         SEARCH({ Items.SPYGLASS }, "stashbook.tab.search"),
         CATEGORIES({ Items.BOOKSHELF }, "stashbook.tab.categories"),
         CONTAINERS({ Items.CHEST }, "stashbook.tab.containers"),
         STATISTICS({ Items.WRITABLE_BOOK }, "stashbook.tab.statistics"),
-        SETTINGS({ Items.COMPARATOR }, "stashbook.tab.settings"),
+        ;
+
+        val id: Identifier = StashbookClient.id(name.lowercase())
     }
 
     companion object {
-        fun tabArea(tab: Tab): Area = BookbinderScreen.tabArea(tab.ordinal)
-        fun tabIcon(tab: Tab, active: Boolean): Area = BookbinderScreen.tabIcon(tab.ordinal, active)
+        val ID: Identifier = StashbookClient.id("book")
     }
 }
