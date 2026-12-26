@@ -2,7 +2,7 @@ package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.ItemData
 import me.tinyoverflow.stashbook.client.ItemTraits
@@ -29,7 +29,7 @@ import java.time.Instant
 class StoredBookGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
-        Skins.setDesign(Design.LIGHT)
+        Config.get().setDesign(Design.LIGHT)
         val save = context.worldBuilder().create().use { game ->
             context.window(1680, 944, 4)
             context.platform(game)

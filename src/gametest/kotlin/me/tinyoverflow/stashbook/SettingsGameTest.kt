@@ -2,7 +2,7 @@ package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings
 import me.tinyoverflow.bookbinder.api.widget.EntryView
 import me.tinyoverflow.bookbinder.api.widget.SettingRow
@@ -134,11 +134,11 @@ class SettingsGameTest : FabricClientGameTest {
             context.takeScreenshot("settings-${category.name.lowercase()}")
         }
         for (design in listOf(Design.DARK, Design.PACK)) {
-            Skins.setDesign(design)
+            Config.get().setDesign(design)
             open(context, Category.WORLDS)
             context.takeScreenshot("settings-worlds-${design.name.lowercase()}")
         }
-        Skins.setDesign(Design.LIGHT)
+        Config.get().setDesign(Design.LIGHT)
         context.window(854, 480, 2)
         open(context, Category.WORLDS)
         context.takeScreenshot("settings-worlds-small")

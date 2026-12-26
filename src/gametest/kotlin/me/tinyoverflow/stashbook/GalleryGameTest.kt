@@ -1,7 +1,7 @@
 package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.Session
@@ -66,10 +66,10 @@ class GalleryGameTest : FabricClientGameTest {
             shot("statistics")
             context.openSettings(Category.MARKING)
             shot("settings")
-            Skins.setDesign(Design.DARK)
+            Config.get().setDesign(Design.DARK)
             open(context, Tab.SEARCH)
             shot("dark")
-            Skins.setDesign(Design.LIGHT)
+            Config.get().setDesign(Design.LIGHT)
             context.closeScreen()
 
             context.openAt(0, 4)

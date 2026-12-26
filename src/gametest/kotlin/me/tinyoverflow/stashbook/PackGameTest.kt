@@ -2,6 +2,7 @@ package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.bookbinder.internal.PackSkin
 import kotlin.io.path.Path
 import kotlin.io.path.copyTo
@@ -33,7 +34,7 @@ class PackGameTest : FabricClientGameTest {
                 context.onClient { check(!Skins.isServerOverride()) { "${pack.name} gilt als Server-Pack" } }
                 val name = pack.nameWithoutExtension.lowercase().replace(Regex("[^a-z0-9]+"), "-")
                 for (design in Design.entries) {
-                    Skins.setDesign(design)
+                    Config.get().setDesign(design)
                     context.designShots("pack-$name-${design.name.lowercase()}")
                 }
                 context.closeScreen()
@@ -45,7 +46,7 @@ class PackGameTest : FabricClientGameTest {
             }
             context.select(before)
         }
-        Skins.setDesign(Design.LIGHT)
+        Config.get().setDesign(Design.LIGHT)
     }
 
     private fun ClientGameTestContext.select(ids: List<String>) {

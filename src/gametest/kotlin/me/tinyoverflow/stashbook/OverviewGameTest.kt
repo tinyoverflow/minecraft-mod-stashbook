@@ -1,7 +1,7 @@
 package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.ItemCategories
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.book.BookScreen
@@ -24,13 +24,13 @@ class OverviewGameTest : FabricClientGameTest {
             game.server.runCommand("gamemode creative @a")
             context.waitFor { it.player!!.isCreative }
             for (design in Design.entries) {
-                Skins.setDesign(design)
+                Config.get().setDesign(design)
                 for (tab in listOf(Tab.SEARCH, Tab.CATEGORIES, Tab.STATISTICS)) {
                     open(context, tab)
                     context.takeScreenshot("overview-${tab.name.lowercase()}-${design.name.lowercase()}")
                 }
             }
-            Skins.setDesign(Design.LIGHT)
+            Config.get().setDesign(Design.LIGHT)
             grid(context)
             categories(context)
             statistics(context)
