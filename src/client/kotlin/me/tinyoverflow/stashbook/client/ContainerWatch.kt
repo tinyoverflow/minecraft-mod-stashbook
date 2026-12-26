@@ -68,6 +68,14 @@ class OpenContainer internal constructor(
         return Capture(place, otherHalf, kind, name(), slots.size, entries, Instant.now().truncatedTo(ChronoUnit.MILLIS))
     }
 
+    /** Der bekannte Behälter, aber mit dem, was gerade darin zu sehen ist. */
+    fun live(): StoredContainer? {
+        if (!contentSeen) return null
+        return entry?.copy(slots = slots.mapIndexedNotNull { index, slot ->
+            slot.item.takeUnless { it.isEmpty }?.let { SlotEntry(index, ItemTraits.key(it), it.count) }
+        })
+    }
+
     /** Übersetzte Standardtitel sind kein eigener Name, das Buch zeigt dafür den Blocknamen. */
     private fun name(): String? {
         val standard = (screen.title.contents as? TranslatableContents)?.key?.startsWith("container.") == true

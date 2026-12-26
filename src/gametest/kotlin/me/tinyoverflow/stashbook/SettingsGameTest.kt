@@ -10,6 +10,7 @@ import me.tinyoverflow.bookbinder.api.widget.TextInput
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
+import me.tinyoverflow.stashbook.client.SortView
 import me.tinyoverflow.stashbook.client.Sorting
 import me.tinyoverflow.stashbook.client.StashStore
 import me.tinyoverflow.stashbook.client.WorldProbe
@@ -100,14 +101,17 @@ class SettingsGameTest : FabricClientGameTest {
 
     private fun sorting(context: ClientGameTestContext) {
         open(context, Category.MARKING)
-        context.choose(1, 1, 2)
+        context.choose(1, SortView.ALL.ordinal, SortView.entries.size)
         context.onClient {
             Settings.load()
-            check(Settings.sortAll) { "Alle Kisten nicht gespeichert" }
+            check(Settings.sortView == SortView.ALL) { "Alle Kisten nicht gespeichert" }
         }
         context.waitTicks(12)
         context.takeScreenshot("settings-marking-all")
-        context.choose(1, 0, 2)
+        context.choose(1, SortView.INVENTORY.ordinal, SortView.entries.size)
+        context.waitTicks(12)
+        context.takeScreenshot("settings-marking-inventory")
+        context.choose(1, SortView.BEST.ordinal, SortView.entries.size)
         for (expected in listOf(128, null, 32, 64)) {
             context.choose(2, Sorting.RANGES.indexOf(expected), Sorting.RANGES.size)
             context.onClient {

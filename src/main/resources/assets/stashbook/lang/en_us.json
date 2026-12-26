@@ -99,11 +99,16 @@
   "stashbook.sort.none": "No container for this item yet",
   "stashbook.settings.range.unlimited": "unlimited",
   "stashbook.sort.many": "%s containers · most: %s",
+  "stashbook.sort.inventory.none": "No nearby container matches your inventory",
+  "stashbook.sort.inventory.one": "1 container matches your inventory",
+  "stashbook.sort.inventory.other": "%s containers match your inventory",
   "stashbook.settings.sort": "Sorting shows",
   "stashbook.settings.sort.best": "best",
   "stashbook.settings.sort.best.hint": "%s shows the container the item in your hand belongs to.",
   "stashbook.settings.sort.all": "all",
   "stashbook.settings.sort.all.hint": "%s shows all matching containers. Blue holds the most, red little.",
+  "stashbook.settings.sort.inventory": "inventory",
+  "stashbook.settings.sort.inventory.hint": "%s shows all containers for the items in your inventory. In an open container, items that belong there are blue. Shulker boxes and bundles with matching contents have a blue frame.",
   "stashbook.settings.range": "Range",
   "stashbook.settings.range.hint": "How far away a container may be when sorting."
 }

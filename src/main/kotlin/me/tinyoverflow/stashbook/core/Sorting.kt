@@ -42,10 +42,31 @@ fun storageFor(
     return away.filter { it.container.hasRoom(item, stackSize) }.maxByOrNull { it.count }?.let(SortTarget::Away) ?: SortTarget.Full
 }
 
-private fun List<Hit>.nearestStorage(): Hit? {
-    val most = maxOfOrNull { it.count } ?: return null
-    return filter { it.count * SHARE >= most }.minBy { it.distance!! }
+/**
+ * Zu jedem gesuchten Item alle Behälter in Reichweite mit Platz, die wirklich ein Lager dafür sind. Items ohne Lager fehlen.
+ * [wanted] nennt zu jedem Item seine Stapelgröße.
+ */
+fun storagesFor(containers: List<StoredContainer>, wanted: Map<ItemKey, Int>, current: WorldKey, player: BlockPoint, range: Int?): Map<ItemKey, List<Hit>> {
+    if (wanted.isEmpty()) return emptyMap()
+    val found = HashMap<ItemKey, MutableList<Hit>>()
+    for (container in containers) {
+        if (container.server != current.server || container.places.none { it.world == current && (range == null || it.pos.distanceTo(player) <= range) }) continue
+        val loose = HashMap<ItemKey, Long>()
+        for (entry in container.slots) if (entry.item in wanted) loose.merge(entry.item, entry.count.toLong(), Long::plus)
+        for ((item, count) in loose) {
+            if (container.hasRoom(item, wanted.getValue(item))) found.getOrPut(item, ::ArrayList) += hit(container, count, packed = false, current, player)
+        }
+    }
+    return found.mapValues { (_, hits) -> hits.storages() }
 }
+
+/** Ohne die Behälter, in denen nur Reste liegen. */
+private fun List<Hit>.storages(): List<Hit> {
+    val most = maxOfOrNull { it.count } ?: return emptyList()
+    return filter { it.count * SHARE >= most }
+}
+
+private fun List<Hit>.nearestStorage(): Hit? = storages().minByOrNull { it.distance!! }
 
 private fun StoredContainer.hasRoom(item: ItemKey, stackSize: Int): Boolean =
     slots.size < size || slots.any { it.item == item && it.count < stackSize }

@@ -10,6 +10,7 @@ import me.tinyoverflow.stashbook.core.StoredContainer
 import me.tinyoverflow.stashbook.core.WorldKey
 import me.tinyoverflow.stashbook.core.distanceTo
 import me.tinyoverflow.stashbook.core.storageFor
+import me.tinyoverflow.stashbook.core.storagesFor
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
@@ -25,7 +26,7 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.AABB
 
-/** Der Einsortier-Modus: umrandet den Behälter, in den das Item in der Hand gehört, oder alle passenden nach Menge gefärbt. */
+/** Der Einsortier-Modus: umrandet den Behälter, in den das Item in der Hand gehört, alle passenden nach Menge gefärbt oder die Lager für das ganze Inventar. */
 object Sorting {
     val RANGES = listOf(32, 64, 128, null)
     const val DEFAULT_RANGE = 64
@@ -33,7 +34,7 @@ object Sorting {
     private const val RECHECK_TICKS = 20
 
     // Die beste Kiste und die mit der größten Menge haben dieselbe Farbe: Blau heißt immer „hier gehört es hin“.
-    private const val MOST = 0x4fd8f0
+    const val MOST = 0x4fd8f0
     // Violett statt Gelb in der Mitte, Gold gehört der Markierung aus dem Buch.
     private const val MEDIUM = 0xb04dff
     private const val LITTLE = 0xff3838
@@ -56,6 +57,11 @@ object Sorting {
     private var stale = false
     private var ticks = 0
 
+    /** Zu jedem Item im Inventar seine Lager in der Nähe. Nur in dieser Ansicht gefüllt. */
+    private var storages: Map<ItemKey, List<Hit>> = emptyMap()
+    private var carried: Map<ItemKey, Int>? = null
+    val inventoryHits: List<Hit> get() = storages.values.flatten().distinctBy { it.container.id }
+
     fun register() {
         key = KeyMappingHelper.registerKeyMapping(KeyMapping("key.stashbook.sort", InputConstants.KEY_N, KeyMapping.Category.INVENTORY))
         ClientTickEvents.END_CLIENT_TICK.register(::tick)
@@ -65,6 +71,7 @@ object Sorting {
         var pressed = false
         while (key.consumeClick()) pressed = true
         val player = client.player ?: return
+        SortingSlots.update(client, player)
         if (client.gui.screen() != null) return
         if (pressed) toggle(player)
         if (active) follow(client, player)
@@ -77,13 +84,19 @@ object Sorting {
         }
         active = true
         held = wanted(player.mainHandItem)?.item
-        if (held == null) say(player, Component.translatable("stashbook.sort.on"))
+        if (held == null && Settings.sortView != SortView.INVENTORY) say(player, Component.translatable("stashbook.sort.on"))
     }
 
     fun stop() {
         active = false
         pointed = null
         choose(null, null)
+        forgetInventory()
+    }
+
+    private fun forgetInventory() {
+        storages = emptyMap()
+        carried = null
     }
 
     /** Der Bestand hat sich geändert, die Wahl muss neu getroffen werden. */
@@ -113,7 +126,32 @@ object Sorting {
     private val near: Hit? get() = (target as? SortTarget.Near)?.hit
 
     /** Alles, was gerade umrandet ist. */
-    private val shown: List<Hit> get() = (target as? SortTarget.Many)?.hits ?: listOfNotNull(near)
+    private val shown: List<Hit> get() = (target as? SortTarget.Many)?.hits ?: near?.let(::listOf) ?: inventoryHits
+
+    /** Alles, was der Spieler bei sich hat, auch in Shulker-Kisten und Bündeln, mit Stapelgröße. Rüstung und Zweithand gehören nicht dazu. */
+    fun carried(player: LocalPlayer): Map<ItemKey, Int> = buildMap {
+        for (stack in player.inventory.nonEquipmentItems) if (!stack.isEmpty) ItemTraits.stackSizes(stack, this)
+    }
+
+    /** Gilt die Ansicht für das ganze Inventar? Ein Item, auf das der Spieler gezeigt hat, geht vor. */
+    val wholeInventory: Boolean get() = active && Settings.sortView == SortView.INVENTORY && pointed == null
+
+    private fun followInventory(player: LocalPlayer, stash: Stash, world: WorldKey) {
+        if (target != null) choose(null, null)
+        ticks++
+        val now = carried(player)
+        if (now == carried && !stale && ticks % RECHECK_TICKS != 0) return
+        val before = if (carried == null) null else storages.keys
+        carried = now
+        stale = false
+        storages = storagesFor(stash.state.containers, now, world, player.blockPosition().toPoint(), Settings.sortRange)
+        // Beim Laufen ändert sich die Anzahl ständig, gemeldet werden nur Anfang und Ende.
+        if (before == null || before.isNotEmpty() && storages.isEmpty()) say(player, when (val count = inventoryHits.size) {
+            0 -> Component.translatable("stashbook.sort.inventory.none")
+            1 -> Component.translatable("stashbook.sort.inventory.one")
+            else -> Component.translatable("stashbook.sort.inventory.other", count)
+        })
+    }
 
     private fun wanted(stack: ItemStack) = if (stack.isEmpty) null else Wanted(ItemTraits.key(stack), stack.maxStackSize)
 
@@ -125,12 +163,14 @@ object Sorting {
             held = inHand?.item
             pointed = null
         }
+        if (wholeInventory) return followInventory(player, stash, world)
+        forgetInventory()
         val wanted = pointed ?: inHand ?: return choose(null, null)
         ticks++
         if (wanted.item == chosenFor && !stale && !outdated(player, world)) return
 
         val position = player.blockPosition().toPoint()
-        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange, Settings.sortAll)
+        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange, Settings.sortView == SortView.ALL)
         val news = wanted.item != chosenFor || !same(next, target)
         choose(wanted.item, next)
         if (news) announce(client, player, stash, next)

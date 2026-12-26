@@ -11,6 +11,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
+/** Was der Einsortier-Modus zeigt. */
+enum class SortView {
+    /** Den besten Behälter für das Item in der Hand. */
+    BEST,
+
+    /** Alle, die das Item in der Hand enthalten. */
+    ALL,
+
+    /** Alle Lager für irgendetwas aus dem Inventar. */
+    INVENTORY,
+}
+
 /** Wonach die Suche sortiert, in der Reihenfolge des Auswahlzettels. */
 enum class SearchField(val descendingFirst: Boolean) { AMOUNT(true), NAME(false), DISTANCE(false) }
 
@@ -25,8 +37,7 @@ object Settings {
     /** Reichweite des Einsortier-Modus in Blöcken, `null` ist unbegrenzt. */
     var sortRange: Int? = Sorting.DEFAULT_RANGE
 
-    /** Einsortieren zeigt alle passenden Behälter statt nur den besten. */
-    var sortAll = false
+    var sortView = SortView.BEST
 
     /** Reihenfolge der Suche. */
     var searchField = SearchField.AMOUNT
@@ -41,7 +52,9 @@ object Settings {
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
             json.get("showBookmark")?.let { showBookmark = it.asBoolean }
             json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
-            json.get("sortAll")?.let { sortAll = it.asBoolean }
+            // Bis 0.3.0 gab es nur zwei Ansichten.
+            json.get("sortAll")?.let { sortView = if (it.asBoolean) SortView.ALL else SortView.BEST }
+            json.get("sortView")?.asString?.let { name -> sortView = SortView.entries.firstOrNull { it.name == name } ?: SortView.BEST }
             json.get("searchField")?.asString?.let { name -> SearchField.entries.firstOrNull { it.name == name } }?.let {
                 searchField = it
                 searchDescending = json.get("searchDescending")?.asBoolean ?: it.descendingFirst
@@ -61,7 +74,7 @@ object Settings {
         showBookmark = true
         markThroughWalls = true
         sortRange = Sorting.DEFAULT_RANGE
-        sortAll = false
+        sortView = SortView.BEST
         searchField = SearchField.AMOUNT
         searchDescending = true
     }
@@ -77,7 +90,7 @@ object Settings {
         json.addProperty("autoTrack", autoTrack)
         json.addProperty("showBookmark", showBookmark)
         json.addProperty("markThroughWalls", markThroughWalls)
-        json.addProperty("sortAll", sortAll)
+        json.addProperty("sortView", sortView.name)
         json.addProperty("searchField", searchField.name)
         json.addProperty("searchDescending", searchDescending)
         json.addProperty("sortRange", sortRange ?: 0)

@@ -32,6 +32,12 @@ object ItemTraits {
         return counts.map { (item, count) -> ItemCount(item, count) }
     }
 
+    /** Dieses Item und alles darin, mit der Größe seiner Stapel. */
+    fun stackSizes(stack: ItemStack, sizes: MutableMap<ItemKey, Int>) {
+        sizes[key(stack)] = stack.maxStackSize
+        for (template in packed(stack)) stackSizes(template.create(), sizes)
+    }
+
     fun packed(stack: ItemStack): List<ItemStackTemplate> =
         stack.get(DataComponents.CONTAINER)?.nonEmptyItems()?.toList().orEmpty() +
             stack.get(DataComponents.BUNDLE_CONTENTS)?.items().orEmpty()
