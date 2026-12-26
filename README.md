@@ -71,6 +71,8 @@ The book is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mo
 
 Both keys can be changed in Minecraft's own controls menu. All other settings are in the book too, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order.
 
+A small note tells you when a container was added or removed and when sorting is on or off. You can turn off either one under "Toasts".
+
 ## Your data
 
 Everything stays on your computer. Stashbook sends nothing to anyone. Your containers are saved in the `stashbook` folder of your game directory and can be deleted from within the book.

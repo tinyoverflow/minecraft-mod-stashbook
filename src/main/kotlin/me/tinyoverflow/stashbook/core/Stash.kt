@@ -85,16 +85,19 @@ class Stash(initial: StashState) {
         if (container.kind == StorageKind.ENDER_CHEST) excludedEnder += container.group else excluded += container.places
     }
 
-    /** Am Ort steht kein Behälter mehr. Endertruhen verlieren nur den Ort. */
-    fun removePlace(place: Place) {
+    /** Am Ort steht kein Behälter mehr. Endertruhen verlieren nur den Ort. Gibt zurück, was damit ganz verschwunden ist. */
+    fun removePlace(place: Place): List<StoredContainer> {
         excluded -= place
-        containers.values.toList().forEach { leave(it, listOf(place)) }
+        return containers.values.toList().filter { leave(it, listOf(place)) }
     }
 
-    private fun leave(container: StoredContainer, places: List<Place>) {
+    /** `true`, wenn der Behälter damit ganz verschwunden ist. */
+    private fun leave(container: StoredContainer, places: List<Place>): Boolean {
         val left = container.copy(places = container.places - places.toSet())
-        if (left.places.size == container.places.size) return
-        if (left.places.isNotEmpty() || left.kind == StorageKind.ENDER_CHEST) replace(container, left) else drop(container)
+        if (left.places.size == container.places.size) return false
+        val gone = left.places.isEmpty() && left.kind != StorageKind.ENDER_CHEST
+        if (gone) drop(container) else replace(container, left)
+        return gone
     }
 
     /** Orte der Welt, an denen ein Behälter stehen sollte. Der Wert sagt, ob dort eine Endertruhe erwartet wird. */

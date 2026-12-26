@@ -11,6 +11,7 @@ import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.stashbook.client.BookHost
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.NoHost
+import me.tinyoverflow.stashbook.client.Notices
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.Hit
@@ -148,6 +149,7 @@ class BookScreen(
 
     override fun remove(container: StoredContainer) {
         stash.untrack(container.id)
+        Notices.removed(listOf(container))
         host.changed(stash)
         refresh()
     }

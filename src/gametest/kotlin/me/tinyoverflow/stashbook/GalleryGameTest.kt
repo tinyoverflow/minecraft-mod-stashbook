@@ -46,6 +46,8 @@ class GalleryGameTest : FabricClientGameTest {
         context.worldBuilder().create().use { game ->
             context.platform(game)
             context.window(2560, 1440, 5)
+            // Beim Einrichten entstehen Toasts, die auf den Bildern nichts erklären.
+            context.onClient { Settings.toastSorting = false; Settings.toastContainers = false }
             room(context, game)
             context.onClient { it.gui.hud.toggle() }
             if (shaders != null) {

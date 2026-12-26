@@ -80,11 +80,12 @@ object Sorting {
     private fun toggle(player: LocalPlayer) {
         if (active) {
             stop()
-            return say(player, Component.translatable("stashbook.sort.off"))
+            if (!Notices.sortingOff()) say(player, Component.translatable("stashbook.sort.off"))
+            return
         }
         active = true
         held = wanted(player.mainHandItem)?.item
-        if (held == null && Settings.sortView != SortView.INVENTORY) say(player, Component.translatable("stashbook.sort.on"))
+        if (!Notices.sortingOn() && held == null && Settings.sortView != SortView.INVENTORY) say(player, Component.translatable("stashbook.sort.on"))
     }
 
     fun stop() {
@@ -112,6 +113,7 @@ object Sorting {
         val player = client.player ?: return false
         pointed = wanted(slot?.item ?: return false) ?: return false
         held = wanted(player.mainHandItem)?.item
+        if (!active) Notices.sortingOn(slot.item)
         active = true
         stale = true
         chosenFor = null

@@ -34,6 +34,10 @@ object Settings {
     var showBookmark = true
     var markThroughWalls = true
 
+    /** Toasts, wenn das Einsortieren an- oder ausgeht und wenn Behälter dazukommen oder verschwinden. */
+    var toastSorting = true
+    var toastContainers = true
+
     /** Reichweite des Einsortier-Modus in Blöcken, `null` ist unbegrenzt. */
     var sortRange: Int? = Sorting.DEFAULT_RANGE
 
@@ -52,6 +56,8 @@ object Settings {
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
             json.get("showBookmark")?.let { showBookmark = it.asBoolean }
             json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
+            json.get("toastSorting")?.let { toastSorting = it.asBoolean }
+            json.get("toastContainers")?.let { toastContainers = it.asBoolean }
             // Bis 0.3.0 gab es nur zwei Ansichten.
             json.get("sortAll")?.let { sortView = if (it.asBoolean) SortView.ALL else SortView.BEST }
             json.get("sortView")?.asString?.let { name -> sortView = SortView.entries.firstOrNull { it.name == name } ?: SortView.BEST }
@@ -73,6 +79,8 @@ object Settings {
         autoTrack = false
         showBookmark = true
         markThroughWalls = true
+        toastSorting = true
+        toastContainers = true
         sortRange = Sorting.DEFAULT_RANGE
         sortView = SortView.BEST
         searchField = SearchField.AMOUNT
@@ -90,6 +98,8 @@ object Settings {
         json.addProperty("autoTrack", autoTrack)
         json.addProperty("showBookmark", showBookmark)
         json.addProperty("markThroughWalls", markThroughWalls)
+        json.addProperty("toastSorting", toastSorting)
+        json.addProperty("toastContainers", toastContainers)
         json.addProperty("sortView", sortView.name)
         json.addProperty("searchField", searchField.name)
         json.addProperty("searchDescending", searchDescending)

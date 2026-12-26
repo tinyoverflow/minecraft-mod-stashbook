@@ -54,7 +54,7 @@ object PresenceCheck {
         val stash = Session.stash ?: return
         val gone = confirmed.filter { storageKind(level.getBlockState(BlockPos(it.pos.x, it.pos.y, it.pos.z))) == null }
         if (gone.isEmpty()) return
-        gone.forEach(stash::removePlace)
+        Notices.removed(gone.flatMap(stash::removePlace))
         Session.changed(stash)
     }
 
@@ -77,7 +77,7 @@ object PresenceCheck {
         val verdict = absence.check(present, System.currentTimeMillis(), visible, stash::countAt)
         if (verdict.wrongWorld) Session.hint("stashbook.wrong_world")
         if (verdict.remove.isEmpty()) return
-        verdict.remove.forEach(stash::removePlace)
+        Notices.removed(verdict.remove.flatMap(stash::removePlace))
         Session.changed(stash)
     }
 

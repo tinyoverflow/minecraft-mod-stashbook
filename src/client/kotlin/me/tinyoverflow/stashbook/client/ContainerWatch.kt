@@ -158,8 +158,18 @@ object ContainerWatch {
     /** Klick auf das Lesezeichen. */
     fun toggle(open: OpenContainer) {
         val entry = open.entry
-        if (entry != null) open.stash.untrack(entry.id) else open.stash.track(open.snapshot() ?: return)
+        if (entry != null) {
+            open.stash.untrack(entry.id)
+            Notices.removed(listOf(entry))
+        } else {
+            track(open, open.snapshot() ?: return)
+        }
         Session.changed(open.stash)
+    }
+
+    private fun track(open: OpenContainer, capture: Capture) {
+        open.stash.track(capture)
+        open.entry?.let(Notices::added)
     }
 
     private fun closed(screen: Screen) {
@@ -180,7 +190,7 @@ object ContainerWatch {
         val tracked = open.tracked
         if (!tracked && (!Settings.autoTrack || open.excluded)) return
         val capture = open.snapshot() ?: return
-        if (tracked) open.stash.update(capture) else open.stash.track(capture)
+        if (tracked) open.stash.update(capture) else track(open, capture)
         Session.changed(open.stash)
     }
 }

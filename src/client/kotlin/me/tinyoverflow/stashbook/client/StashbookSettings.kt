@@ -33,6 +33,10 @@ object StashbookSettings : BookbinderMod {
             sortView(),
             range(),
         )
+        category("toasts", "general").add(
+            Setting.toggle(tr("toasts.sorting"), value(true, { Settings.toastSorting }) { Settings.toastSorting = it }).setDescription(tr("toasts.sorting.hint")),
+            Setting.toggle(tr("toasts.containers"), value(true, { Settings.toastContainers }) { Settings.toastContainers = it }).setDescription(tr("toasts.containers.hint")),
+        )
         category("worlds", "stored").setUnavailable(::outsideOfWorlds)
             .setPage({ WorldsPage(stash()).page }, tr("worlds.name"), tr("worlds.delete"))
         category("data", "stored").setUnavailable(::outsideOfWorlds)
