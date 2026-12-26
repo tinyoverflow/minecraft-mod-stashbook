@@ -49,7 +49,7 @@ tasks.register("modrinthSyncPage") {
             logger.lifecycle((dryRun ? "[dry run] " : "") + what)
             if (dryRun) return
             def request = HttpRequest.newBuilder(URI.create("$api/project/$id/$path?${query(values)}")).header("Authorization", token)
-            if (body != null) request.header("Content-Type", values.ext == "jpg" ? "image/jpeg" : "image/png")
+            if (body != null) request.header("Content-Type", [jpg: "image/jpeg", gif: "image/gif"].getOrDefault(values.ext, "image/png"))
             send(request.method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(body)))
         }
 
@@ -72,7 +72,10 @@ tasks.register("modrinthSyncPage") {
                 .header("Authorization", token).header("Content-Type", "application/json")
                 .method("PATCH", BodyPublishers.ofString(JsonOutput.toJson(details))))
         }
-        change("Icon", "PATCH", "icon", [ext: "png"], file("src/main/resources/assets/stashbook/icon.png").bytes)
+        // Bewegt und mit Hintergrund. In der Mod-Liste im Spiel steht weiter das PNG aus dem Jar.
+        def icon = file("gallery/icon.gif")
+        if (icon.length() > 256 * 1024) throw new GradleException("Larger than 256 KiB: ${icon.name}")
+        change("Icon ${icon.name}", "PATCH", "icon", [ext: "gif"], icon.bytes)
         def kept = []
         wanted.each { image ->
             def match = online.find { !kept.contains(it.url) && Arrays.equals(it.bytes, image.bytes) }
