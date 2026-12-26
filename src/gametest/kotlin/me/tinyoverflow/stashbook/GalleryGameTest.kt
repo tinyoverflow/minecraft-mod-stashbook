@@ -84,6 +84,7 @@ class GalleryGameTest : FabricClientGameTest {
             context.takeScreenshot("title-background")
 
             sorting(context, game, target)
+            wholeInventory(context, game, target)
 
             partition(game)
             game.server.runCommand("tp @a 0.5 $FLOOR -2.5 -4 5")
@@ -133,9 +134,49 @@ class GalleryGameTest : FabricClientGameTest {
         }
     }
 
-    private fun stored(x: Int, y: Int, z: Int, count: Int, large: Boolean = false) {
+    /** Von einer Reise zurück: Die beschrifteten Fässer leuchten, zu denen etwas aus dem Inventar gehört, und in der offenen Kiste die passenden Plätze. */
+    private fun wholeInventory(context: ClientGameTestContext, game: TestSingleplayerContext, target: Path) {
+        fun give(slot: String, item: String) = game.server.runCommand("item replace entity @p $slot with minecraft:$item")
+        val before = tracked.map { it.id }.toSet()
+        context.onClient {
+            mapOf(-6 to "quartz", -5 to "redstone", -4 to "copper_ingot", -3 to "iron_ingot", -1 to "coal", 1 to "emerald", 3 to "lapis_lazuli", 4 to "oak_log", 5 to "bread", 6 to "gold_ingot")
+                .forEach { (x, item) -> stored(x, 2, 5, 900, item = item) }
+            it.gui.hud.toggle()
+        }
+        listOf("diamond_pickaxe", "torch 41", "redstone 37", "iron_ingot 18", "coal 52", "oak_log 23", "cooked_beef 12", "cobblestone 64")
+            .forEachIndexed { slot, item -> give("hotbar.$slot", item) }
+        give("hotbar.8", "air")
+        game.server.runCommand("tp @a 0.5 $FLOOR -2.5 0 2")
+        context.onClient { Settings.sortView = SortView.INVENTORY; it.player!!.inventory.selectedSlot = 0 }
+        context.waitTicks(140)
+        context.input.pressKey(Sorting.key)
+        context.waitTicks(60)
+        jpeg(context.takeScreenshot("gallery-sorting-inventory"), target.resolve("sorting-inventory.jpg"))
+
+        context.onClient {
+            for (container in tracked.filter { it.id !in before }) Session.stash!!.untrack(container.id)
+            it.gui.hud.toggle()
+        }
+        listOf("cobblestone 64", "quartz 29", "arrow 34", "oak_sapling 6", "emerald 3", "string 11", "bundle[bundle_contents=[{id:\"minecraft:redstone\",count:12}]]", "leather 7", "quartz_block 16")
+            .forEachIndexed { slot, item -> give("inventory.$slot", item) }
+        give("inventory.12", "shulker_box[container=[{slot:0,item:{id:\"minecraft:iron_ingot\",count:40}}]]")
+        give("inventory.15", "shulker_box[container=[{slot:0,item:{id:\"minecraft:apple\",count:5}}]]")
+        game.server.runCommand("tp @a 0.5 $FLOOR 1.5 0 12")
+        context.waitTicks(20)
+        context.openAt(0, 4)
+        context.input.setCursorPos(1.0, 1.0)
+        context.waitTicks(10)
+        jpeg(context.takeScreenshot("gallery-sorting-slots"), target.resolve("sorting-slots.jpg"))
+        context.closeContainer()
+        context.input.pressKey(Sorting.key)
+        context.onClient { Settings.sortView = SortView.BEST }
+        game.server.runCommand("clear @a")
+        context.waitTicks(3)
+    }
+
+    private fun stored(x: Int, y: Int, z: Int, count: Int, large: Boolean = false, item: String = "quartz_block") {
         val world = WorldProbe.current!!
-        val slots = (0 until (count + 63) / 64).map { SlotEntry(it, ItemKey("minecraft:quartz_block"), minOf(64, count - it * 64)) }
+        val slots = (0 until (count + 63) / 64).map { SlotEntry(it, ItemKey("minecraft:$item"), minOf(64, count - it * 64)) }
         Session.stash!!.track(Capture(
             Place(world, BlockPoint(x, FLOOR + y, z)), if (large) BlockPoint(x + 1, FLOOR + y, z) else null,
             if (large) StorageKind.LARGE_CHEST else StorageKind.BARREL, "Quartz", if (large) 54 else 27, slots, Instant.now(),
