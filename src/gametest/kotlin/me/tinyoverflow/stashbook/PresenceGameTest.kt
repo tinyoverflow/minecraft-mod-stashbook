@@ -68,7 +68,7 @@ class PresenceGameTest : FabricClientGameTest {
         context.onClient { check(tracked.last().places.single().pos.z == 1) { "Hälfte noch da: $tracked" } }
         breakBlock(context, 1)
         context.onClient { check(tracked.single().kind == StorageKind.ENDER_CHEST) { "Nicht sofort entfernt: $tracked" } }
-        context.expectToast(Notices.CONTAINERS, "Aus dem Buch entfernt: Große Truhe")
+        context.expectToast(Notices.CONTAINERS, "Behälter entfernt: Große Truhe")
     }
 
     private fun breakBlock(context: ClientGameTestContext, z: Int) {
