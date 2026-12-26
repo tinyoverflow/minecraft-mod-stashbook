@@ -3,6 +3,7 @@ package me.tinyoverflow.stashbook
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.Settings
@@ -160,7 +161,7 @@ class BookmarkGameTest : FabricClientGameTest {
         check(adopted("DARK") == Design.DARK) { "Design nicht übernommen" }
         check(adopted("GOLD") == null) { "Unbekanntes Design übernommen" }
 
-        Skins.setDesign(Design.LIGHT)
+        Config.get().setDesign(Design.LIGHT)
         file.writeText("""{"design": "DARK"}""")
         Settings.load()
         check(Skins.getDesign() == Design.LIGHT) { "Neue Wahl überschrieben" }

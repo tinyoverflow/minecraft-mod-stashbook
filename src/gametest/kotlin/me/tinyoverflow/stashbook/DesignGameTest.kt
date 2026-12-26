@@ -2,6 +2,7 @@ package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.bookbinder.internal.PackSkin
 import me.tinyoverflow.bookbinder.internal.PaperSkin
 import me.tinyoverflow.bookbinder.internal.SkinManager
@@ -32,12 +33,12 @@ class DesignGameTest : FabricClientGameTest {
             survivesBrokenPack(context)
             commandsStayLocal(context)
         }
-        Skins.setDesign(Design.LIGHT)
+        Config.get().setDesign(Design.LIGHT)
     }
 
     private fun screenshots(context: ClientGameTestContext) {
         for (design in listOf(Design.DARK, Design.PACK)) {
-            Skins.setDesign(design)
+            Config.get().setDesign(design)
             context.designShots("book-${design.name.lowercase()}")
             context.window(640, 480, 2)
             context.openBook()
@@ -47,7 +48,7 @@ class DesignGameTest : FabricClientGameTest {
     }
 
     private fun survivesReload(context: ClientGameTestContext) {
-        Skins.setDesign(Design.PACK)
+        Config.get().setDesign(Design.PACK)
         context.openBook()
         val before = Skins.active()
         // Auf halben Pixeln zeigen die Kachelgrenzen der Pack-Texturen helle Linien.

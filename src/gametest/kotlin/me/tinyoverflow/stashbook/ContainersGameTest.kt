@@ -2,7 +2,7 @@ package me.tinyoverflow.stashbook
 
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
-import me.tinyoverflow.bookbinder.api.Skins
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
@@ -21,11 +21,11 @@ class ContainersGameTest : FabricClientGameTest {
         context.worldBuilder().create().use {
             context.window(1680, 944, 4)
             for (design in Design.entries) {
-                Skins.setDesign(design)
+                Config.get().setDesign(design)
                 open(context)
                 context.takeScreenshot("containers-${design.name.lowercase()}")
             }
-            Skins.setDesign(Design.LIGHT)
+            Config.get().setDesign(Design.LIGHT)
             groups(context)
             filter(context)
             queriesPerTab(context)
