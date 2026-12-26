@@ -50,7 +50,7 @@ class OverviewGameTest : FabricClientGameTest {
     private fun grid(context: ClientGameTestContext) {
         open(context, Tab.SEARCH)
         // Zweite Zeile, dritte Spalte bei sechs Spalten.
-        context.click(14.0 + 2 * 28 + 14, 48.0 + 29 + 14)
+        context.click(14.0 + 2 * 28 + 14, 52.0 + 29 + 14)
         context.book { check(it.selected == it.results[8].item) { "Raster trifft ${it.selected}" } }
     }
 

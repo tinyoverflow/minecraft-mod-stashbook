@@ -1,128 +1,102 @@
 package me.tinyoverflow.stashbook.client.book
 
-import me.tinyoverflow.bookbinder.api.Area
-import me.tinyoverflow.bookbinder.api.Pen
 import me.tinyoverflow.bookbinder.api.ScrollArea
-import me.tinyoverflow.bookbinder.api.TextLayout
+import me.tinyoverflow.bookbinder.api.SearchQuery
+import me.tinyoverflow.bookbinder.api.widget.EntryView
+import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.StashbookClient
+import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.HitGroup
 import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.ItemTotal
+import me.tinyoverflow.stashbook.core.matching
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 
-/** Links der Bestand als Raster oder Trefferliste, rechts die Fundorte des gewählten Items. */
-class SearchPage(private val labels: Labels, all: List<ItemTotal>, private val locate: (ItemKey) -> List<HitGroup>) {
-    var query = ""
+/**
+ * Hinter `search.xml`: links der Bestand als Raster oder Trefferliste. Rechts stehen die Fundorte des gewählten Items.
+ * [changed] wird bei jeder neuen Suche oder Auswahl gerufen.
+ */
+class SearchPage(
+    private val labels: Labels,
+    private var all: List<ItemTotal>,
+    private val locate: (ItemKey) -> List<HitGroup>,
+    private val changed: () -> Unit,
+) {
+    /** Ein Item auf der linken Seite. Der Fundort steht erst fest, wenn die Zeile zu sehen ist. */
+    class Found(val total: ItemTotal, private val labels: Labels, locate: (ItemKey) -> List<HitGroup>) {
+        val item: ItemStack get() = labels.stack(total.item)
+        val name: String get() = labels.name(total.item)
+        val count: String get() = labels.count(total.count)
+        val shortCount: String get() = labels.shortCount(total.count)
+
+        /** Der nächste Behälter in dieser Welt, sonst der mit der größten Menge. */
+        val nearest: String by lazy { locate(total.item).firstOrNull()?.hits?.firstOrNull()?.let(::where).orEmpty() }
+        val tooltip: List<Component> get() = listOf(name, count, nearest).map(Component::literal)
+
+        /** Die Entfernung steht vorn, damit sie bei langen Namen nicht abgeschnitten wird. */
+        private fun where(hit: Hit): String {
+            val place = if (hit.distance != null) labels.place(hit) else hit.place?.world?.let(labels::world)
+            return listOfNotNull(place, labels.name(hit.container)).joinToString(" · ")
+        }
+    }
+
+    private val entries = HashMap<ItemTotal, Found>()
+    var found: List<Found> = emptyList()
         private set
-    var results = all
-        private set
-    var selected: ItemTotal? = null
-        private set
+    val results: List<ItemTotal> get() = found.map { it.total }
+
+    var query: SearchQuery = SearchQuery.EMPTY
+        set(value) {
+            field = value
+            show()
+            scroll?.reset()
+            changed()
+        }
+
+    private var chosen: Found? = null
+    var selected: Found?
+        get() = chosen
+        set(value) {
+            select(value)
+            changed()
+        }
     var places: PlacesPage? = null
         private set
 
-    val leftScroll = ScrollArea(Area(14, 48, 176, 146), 185)
-    private val isGrid get() = query.isBlank()
+    val searching: Boolean get() = query.text.isNotBlank()
+    val empty: Boolean get() = all.isEmpty()
+    val emptyTitle: String get() = labels.tr(if (empty) "stashbook.empty.title" else "stashbook.search.empty")
+    val emptyText: String get() = if (empty) labels.tr("stashbook.empty.hint") else ""
+    val summary: String
+        get() {
+            val count = labels.counted("stashbook.items", found.size.toLong())
+            return if (searching) count else labels.tr("stashbook.search.sorted", count)
+        }
+
+    val page: XmlPage = XmlPage.left(StashbookClient.id("search"), this)
+    val scroll: ScrollArea? get() = page.find(if (searching) "list" else "grid", EntryView::class.java).orElse(null)?.scroll
 
     init {
-        show(all)
-    }
-
-    fun search(text: String, matching: List<ItemTotal>) {
-        query = text
-        show(matching)
+        show()
     }
 
     /** Neuer Bestand bei gleicher Suche. Die Auswahl bleibt, wenn es sie noch gibt. */
-    fun refresh(matching: List<ItemTotal>) {
-        val item = selected?.item
-        show(matching)
-        matching.firstOrNull { it.item == item }?.let(::select)
+    fun refresh(all: List<ItemTotal>) {
+        val item = selected?.total?.item
+        this.all = all
+        entries.clear()
+        show()
+        found.firstOrNull { it.total.item == item }?.let(::select)
     }
 
-    private fun show(matching: List<ItemTotal>) {
-        results = matching
-        leftScroll.reset()
-        leftScroll.content = if (isGrid) (results.size + COLUMNS - 1) / COLUMNS * CELL_HEIGHT else results.size * ROW
-        select(results.firstOrNull())
+    private fun show() {
+        found = all.matching(query.text, labels::name).map { entries.getOrPut(it) { Found(it, labels, locate) } }
+        select(found.firstOrNull())
     }
 
-    private fun select(total: ItemTotal?) {
-        selected = total
-        places = total?.let { PlacesPage(labels, it, locate, back = false) }
-    }
-
-    fun drawLeft(pen: Pen) {
-        val colors = pen.skin.page
-        if (results.isEmpty()) {
-            pen.textCenter(labels.tr("stashbook.search.empty"), 102, 90, colors.muted, colors.shadow)
-        } else {
-            pen.clip(leftScroll.view) { if (isGrid) drawGrid(pen) else drawList(pen) }
-            leftScroll.draw(pen)
-        }
-        val count = labels.counted("stashbook.items", results.size.toLong())
-        pen.text(if (isGrid) labels.tr("stashbook.search.sorted", count) else count, 16, 199, colors.muted, colors.shadow)
-    }
-
-    /** Ohne Kästchen und mit der Menge unter dem Symbol, damit das Raster nicht wie ein Inventar drängt. */
-    private fun drawGrid(pen: Pen) {
-        val colors = pen.skin.page
-        val view = leftScroll.view
-        results.forEachIndexed { i, total ->
-            val x = view.x + i % COLUMNS * CELL_WIDTH
-            val y = view.y + i / COLUMNS * CELL_HEIGHT - leftScroll.offset
-            if (y + CELL_HEIGHT <= view.y || y >= view.y + view.h) return@forEachIndexed
-            val chosen = total == selected
-            if (chosen) pen.skin.selection(pen.graphics, x, y, CELL_WIDTH - 1, CELL_HEIGHT - 1, false)
-            pen.graphics.fakeItem(labels.stack(total.item), x + (CELL_WIDTH - 1 - 16) / 2, y + 2)
-            pen.textCenter(labels.shortCount(total.count), x + CELL_WIDTH / 2, y + 19, if (chosen) colors.number else colors.muted, colors.shadow)
-            if (pen.hovers(view) && pen.hovers(Area(x, y, CELL_WIDTH, CELL_HEIGHT))) {
-                pen.tooltip = listOf(Component.literal(labels.name(total.item)), Component.literal(labels.count(total.count)))
-            }
-        }
-    }
-
-    private fun drawList(pen: Pen) {
-        val colors = pen.skin.page
-        val x = leftScroll.view.x
-        val w = leftScroll.view.w - if (leftScroll.canScroll()) 8 else 0
-        results.forEachIndexed { i, total ->
-            val y = leftScroll.view.y + i * ROW - leftScroll.offset
-            if (y + ROW <= leftScroll.view.y || y >= leftScroll.view.y + leftScroll.view.h) return@forEachIndexed
-            if (total == selected) pen.skin.selection(pen.graphics, x, y, w, ROW - 1, false)
-            pen.graphics.fakeItem(labels.stack(total.item), x + 3, y + 2)
-            val count = labels.count(total.count)
-            val name = labels.name(total.item)
-            val lines = TextLayout.wrap(name, w - 31 - pen.font.width(count), pen::measure, 2)
-            if (lines.size == 1) {
-                pen.text(lines[0], x + 23, y + 7, colors.text, colors.shadow)
-            } else {
-                lines.forEachIndexed { n, line -> pen.text(line, x + 23, y + 2 + n * 9, colors.text, colors.shadow) }
-            }
-            pen.textRight(count, x + w - 4, y + 7, colors.number, colors.shadow)
-            if (lines.last().endsWith('…') && pen.hovers(leftScroll.view) && pen.hovers(Area(x, y, w, ROW))) {
-                pen.tooltip = listOf(Component.literal(name))
-            }
-        }
-    }
-
-    fun clickLeft(x: Double, y: Double): Boolean {
-        if (!leftScroll.view.contains(x, y)) return false
-        val row = (y - leftScroll.view.y + leftScroll.offset).toInt()
-        val index = if (isGrid) {
-            val column = (x - leftScroll.view.x).toInt() / CELL_WIDTH
-            if (column >= COLUMNS) return false
-            row / CELL_HEIGHT * COLUMNS + column
-        } else {
-            row / ROW
-        }
-        select(results.getOrNull(index) ?: return false)
-        return true
-    }
-
-    private companion object {
-        const val COLUMNS = 6
-        const val CELL_WIDTH = 28
-        const val CELL_HEIGHT = 29
-        const val ROW = 22
+    private fun select(value: Found?) {
+        chosen = value
+        places = value?.let { PlacesPage(labels, it.total, locate, back = false) }
     }
 }
