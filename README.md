@@ -30,8 +30,10 @@ There are three views, which you can switch in the settings. Two of them are abo
 
 The third view, **whole inventory**, is for coming home with full pockets. It highlights every container that something in your inventory belongs to. Open one of them, and the slots that belong in there are marked:
 
-- **Blue background:** this item belongs in the open container.
-- **Blue frame only:** a shulker box or bundle with something inside that belongs there.
+| In the world | In the open container |
+| --- | --- |
+| ![Four labelled barrels highlighted in blue, one for each kind of item in the hotbar that belongs there](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-inventory.jpg) | ![An open chest, and the slots of the inventory that belong in it marked in blue](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-slots.jpg) |
+| Coal, iron, redstone and oak logs each have their barrel. | **Blue background:** this item belongs in here. **Blue frame only:** a shulker box or bundle with something inside that belongs in here. |
 
 Full containers are skipped in all views. Containers count up to 64 blocks away, and you can change that distance in the settings.
 
@@ -65,6 +67,8 @@ Full containers are skipped in all views. Containers count up to 64 blocks away,
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 
+The book is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mod-bookbinder), which is already included.
+
 Both keys can be changed in Minecraft's own controls menu. All other settings are in the book too, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order.
 
 ## Your data
@@ -82,6 +86,7 @@ Copyright © 2026 tinyoverflow. Stashbook is open source under the [GNU Lesser G
 You need JDK 25.
 
 ```sh
+tools/bookbinder.sh             # once per version of Bookbinder
 ./gradlew build                 # jar in build/libs
 ./gradlew runClientGameTest     # tests in a real client, needs a display
 ```
