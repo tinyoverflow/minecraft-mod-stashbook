@@ -1,5 +1,6 @@
 package me.tinyoverflow.stashbook
 
+import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.stashbook.client.Settings
@@ -39,8 +40,7 @@ class ContainersGameTest : FabricClientGameTest {
     }
 
     private fun tab(context: ClientGameTestContext, tab: Tab) {
-        val area = BookScreen.tabArea(tab)
-        context.click(area.centerX, area.centerY)
+        context.openTab(tab)
         context.input.setCursorPos(1.0, 1.0)
         context.waitTick()
     }
@@ -81,7 +81,9 @@ class ContainersGameTest : FabricClientGameTest {
         context.input.typeChars("lager")
         tab(context, Tab.SEARCH)
         context.book { check(it.query == "quarz" && it.containers.query == "lager" && it.results.size == 5) { "${it.query}/${it.containers.query}" } }
-        tab(context, Tab.SETTINGS)
+        context.openSettings(Category.CAPTURE)
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        context.waitTicks(2)
         tab(context, Tab.CONTAINERS)
         context.input.typeChars("x")
         context.waitTick()
@@ -93,13 +95,13 @@ class ContainersGameTest : FabricClientGameTest {
         val (first, second) = context.computeOnClient<List<String>, RuntimeException> { client ->
             (client.gui.screen() as BookScreen).containers.groups.first().hits.take(2).map { it.container.id }
         }
-        context.confirm("remove")
+        context.confirm()
         context.book { book ->
             check(book.stock.none { it.id == first }) { "Nicht entfernt" }
             check(book.opened?.id == second) { "Danach offen: ${book.opened}" }
         }
-        context.ask("remove")
-        context.dismiss("remove")
+        context.ask()
+        context.dismiss()
         context.book { check(it.stock.any { container -> container.id == second }) { "Ohne Bestätigung entfernt" } }
     }
 

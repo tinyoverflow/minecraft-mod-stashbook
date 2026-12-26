@@ -64,7 +64,7 @@ class GalleryGameTest : FabricClientGameTest {
             shot("containers")
             open(context, Tab.STATISTICS)
             shot("statistics")
-            open(context, Tab.SETTINGS)
+            context.openSettings(Category.MARKING)
             shot("settings")
             Skins.setDesign(Design.DARK)
             open(context, Tab.SEARCH)
@@ -243,7 +243,7 @@ class GalleryGameTest : FabricClientGameTest {
             BookScreen(DemoStock.stash(world, player, english = true), world, player)
         }
         context.waitTick()
-        context.click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+        context.openTab(tab)
         context.input.setCursorPos(1.0, 1.0)
         context.waitTicks(3)
     }

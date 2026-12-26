@@ -4,7 +4,6 @@ import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.SettingsPage
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 
@@ -34,14 +33,10 @@ class CompareGameTest : FabricClientGameTest {
         context.clickRight("contents")
         context.input.setCursorPos(1.0, 1.0)
         context.shot("$prefix-contents")
-        for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS, Tab.SETTINGS)) {
-            context.click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+        for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS)) {
+            context.openTab(tab)
             context.input.setCursorPos(1.0, 1.0)
-            if (tab != Tab.SETTINGS) context.shot("$prefix-${tab.name.lowercase()}")
-        }
-        for (category in SettingsPage.Category.entries) {
-            context.category(category)
-            context.shot("$prefix-settings-${category.name.lowercase()}")
+            context.shot("$prefix-${tab.name.lowercase()}")
         }
 
         context.openBook()

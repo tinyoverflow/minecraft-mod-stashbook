@@ -1,6 +1,5 @@
 package me.tinyoverflow.stashbook
 
-import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.bookbinder.internal.PackSkin
@@ -8,7 +7,6 @@ import me.tinyoverflow.bookbinder.internal.PaperSkin
 import me.tinyoverflow.bookbinder.internal.SkinManager
 import me.tinyoverflow.stashbook.client.book.BookScreen
 import me.tinyoverflow.stashbook.client.book.BookScreen.Tab
-import me.tinyoverflow.stashbook.client.book.SettingsPage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -22,47 +20,19 @@ import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceMetadata
 import java.util.Optional
 
-/** Prüft Designwahl, Wechsel der Resource Packs bei offenem Buch und den Schutz vor Server-Packs. */
+/** Prüft die Designs, den Wechsel der Resource Packs bei offenem Buch und den Schutz vor Server-Packs. */
 class DesignGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         context.useGerman()
         context.worldBuilder().create().use {
             context.window(1680, 944, 4)
-            tabsLeaveRoom()
-            chooseInSettings(context)
             screenshots(context)
             survivesReload(context)
             ignoresServerPack(context)
             survivesBrokenPack(context)
-            settingsIgnoreTyping(context)
             commandsStayLocal(context)
         }
         Skins.setDesign(Design.LIGHT)
-    }
-
-    /** Icons sollen weder den Einband noch den Rand ihres Reiters berühren. */
-    private fun tabsLeaveRoom() {
-        for (index in Tab.entries) for (active in listOf(true, false)) {
-            val tab = BookScreen.tabArea(index)
-            val icon = BookScreen.tabIcon(index, active)
-            check(icon.x + icon.w <= -3) { "Icon $index ragt an das Buch: $icon" }
-            check(icon.y - tab.y >= 3 && tab.y + tab.h - icon.y - icon.h >= 3) { "Icon $index berührt den Rand: $icon in $tab" }
-        }
-    }
-
-    private fun chooseInSettings(context: ClientGameTestContext) {
-        context.openBook()
-        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
-        context.category(SettingsPage.Category.LOOK)
-        context.takeScreenshot("settings-light")
-        for (design in listOf(Design.DARK, Design.PACK, Design.LIGHT)) {
-            context.clickRightEntry("looks") { it.settings.looks.first { look -> look.design == design } }
-            context.onClient { check(Skins.getDesign() == design) { "$design erwartet, ist ${Skins.getDesign()}" } }
-        }
-        context.click(BookScreen.tabArea(Tab.SEARCH).centerX, BookScreen.tabArea(Tab.SEARCH).centerY)
-        context.input.typeChars("quarz")
-        context.waitTick()
-        context.book { check(it.results.size == 5) { "Suche nach den Einstellungen ohne Fokus: '${it.query}'" } }
     }
 
     private fun screenshots(context: ClientGameTestContext) {
@@ -83,7 +53,7 @@ class DesignGameTest : FabricClientGameTest {
         // Auf halben Pixeln zeigen die Kachelgrenzen der Pack-Texturen helle Linien.
         context.book {
             val scale = it.minecraftScale()
-            val (x, y) = it.toScreen(0.0, 0.0)
+            val (x, y) = it.screenX(0.0) to it.screenY(0.0)
             check(isWhole(x * scale) && isWhole(y * scale)) { "Buch beginnt bei ${x * scale}, ${y * scale}" }
         }
         context.reloadPacks()
@@ -100,10 +70,6 @@ class DesignGameTest : FabricClientGameTest {
                 check(Skins.isServerOverride() && Skins.active() is PaperSkin) { "Server-Pack wird benutzt" }
             }
         }
-        context.openBook()
-        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
-        context.category(SettingsPage.Category.LOOK)
-        context.takeScreenshot("settings-server-pack")
         context.onClient {
             SkinManager.reload(it.resourceManager)
             check(!Skins.isServerOverride() && Skins.active() is PackSkin) { "Schutz bleibt nach dem Verlassen aktiv" }
@@ -124,15 +90,6 @@ class DesignGameTest : FabricClientGameTest {
             SkinManager.reload(real)
             check(Skins.active() is PackSkin) { "Pack-Design kommt nicht zurück" }
         }
-    }
-
-    private fun settingsIgnoreTyping(context: ClientGameTestContext) {
-        context.openBook()
-        context.click(BookScreen.tabArea(Tab.SETTINGS).centerX, BookScreen.tabArea(Tab.SETTINGS).centerY)
-        context.input.pressKey(InputConstants.KEY_TAB)
-        context.input.typeChars("quarz")
-        context.waitTick()
-        context.book { check(it.query.isEmpty()) { "Verdecktes Suchfeld nimmt Eingaben an: '${it.query}'" } }
     }
 
     /** Befehle ohne eigene Ausführung reicht Fabric an den Server weiter. */
@@ -169,8 +126,8 @@ internal fun ClientGameTestContext.designShots(prefix: String) {
     clickRight("contents")
     input.setCursorPos(1.0, 1.0)
     takeScreenshot("$prefix-contents")
-    for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS, Tab.SETTINGS)) {
-        click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+    for (tab in listOf(Tab.CATEGORIES, Tab.CONTAINERS, Tab.STATISTICS)) {
+        openTab(tab)
         input.setCursorPos(1.0, 1.0)
         takeScreenshot("$prefix-${tab.name.lowercase()}")
     }

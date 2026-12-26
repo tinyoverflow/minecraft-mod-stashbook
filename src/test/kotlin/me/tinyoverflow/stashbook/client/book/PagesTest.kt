@@ -17,10 +17,6 @@ class PagesTest {
         "category" to CategoriesPage::class,
         "statistics" to StatisticsPage::class,
         "stock" to StatisticsPage::class,
-        "settings" to SettingsPage::class,
-        "settings_capture" to SettingsPage::class,
-        "settings_look" to SettingsPage::class,
-        "settings_marking" to SettingsPage::class,
         "settings_worlds" to WorldsPage::class,
         "settings_data" to DataPage::class,
     )

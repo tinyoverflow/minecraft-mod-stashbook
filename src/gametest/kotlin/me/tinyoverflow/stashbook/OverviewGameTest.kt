@@ -40,7 +40,7 @@ class OverviewGameTest : FabricClientGameTest {
 
     private fun open(context: ClientGameTestContext, tab: Tab) {
         context.openBook()
-        context.click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+        context.openTab(tab)
         context.input.setCursorPos(1.0, 1.0)
         context.waitTick()
     }
@@ -77,7 +77,7 @@ class OverviewGameTest : FabricClientGameTest {
         context.clickRight("contents")
         context.book { check(it.opened != null) { "Inhalt öffnet nicht" } }
         // Entfernen führt zurück zu den Fundorten derselben Gruppe.
-        context.confirm("remove")
+        context.confirm()
         context.book { check(it.opened == null && it.categories.selected != null) { "Nach dem Entfernen: ${it.opened}" } }
         open(context, Tab.CATEGORIES)
         context.clickRightEntry("list") { it.categories.items[0] }

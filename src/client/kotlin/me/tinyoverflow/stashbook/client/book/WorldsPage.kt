@@ -1,19 +1,17 @@
 package me.tinyoverflow.stashbook.client.book
 
 import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.MAX_WORLD_NAME
 import me.tinyoverflow.stashbook.core.Stash
 import me.tinyoverflow.stashbook.core.WorldKey
+import net.minecraft.client.Minecraft
 
 /** Hinter `settings_worlds.xml`: Welten des aktuellen Servers benennen und löschen. */
-class WorldsPage(
-    private val labels: Labels,
-    private val stash: Stash,
-    private val current: WorldKey,
-    private val renamed: () -> Unit,
-    private val deleted: () -> Unit,
-) {
+class WorldsPage(private val stash: Stash) {
+    private val labels = Labels(Minecraft.getInstance(), emptyList(), stash::worldName)
+
     class Row(val world: WorldKey, private val count: Int, val here: Boolean, private val labels: Labels) {
         val name: String get() = labels.world(world)
 
@@ -27,7 +25,6 @@ class WorldsPage(
 
     var rows: List<Row> = emptyList()
         private set
-    val worlds: List<WorldKey> get() = rows.map { it.world }
     var selected: Row? = null
         set(value) {
             field = value
@@ -43,7 +40,7 @@ class WorldsPage(
             val world = selected?.world ?: return
             val before = stash.worldName(world)
             stash.rename(world, value)
-            if (stash.worldName(world) != before) renamed()
+            if (stash.worldName(world) != before) Session.changed(stash)
         }
     val maxLength: Int get() = MAX_WORLD_NAME
     val suggested: String get() = selected?.let { labels.suggested(it.world) }.orEmpty()
@@ -58,10 +55,14 @@ class WorldsPage(
 
     val page: XmlPage = XmlPage.right(StashbookClient.id("settings_worlds"), this)
 
+    init {
+        refresh()
+    }
+
     /** Welten ohne Behälter und Namen stehen nur da, wenn der Spieler gerade dort ist. */
-    fun refresh() {
+    private fun refresh() {
         val before = selected?.world
-        rows = stash.state.worlds.map { Row(it.key, stash.countIn(it.key), it.key == current, labels) }
+        rows = stash.state.worlds.map { Row(it.key, stash.countIn(it.key), it.key == stash.world, labels) }
             .filter { it.here || stash.countIn(it.world) > 0 || stash.worldName(it.world) != null }
             .sortedWith(compareByDescending<Row> { it.here }.thenByDescending { stash.countIn(it.world) })
         selected = rows.firstOrNull { it.world == before } ?: rows.firstOrNull()
@@ -69,7 +70,7 @@ class WorldsPage(
 
     fun delete() {
         stash.deleteWorld(selected?.world ?: return)
+        Session.changed(stash)
         refresh()
-        deleted()
     }
 }

@@ -1,11 +1,14 @@
 package me.tinyoverflow.stashbook.client.book
 
 import me.tinyoverflow.bookbinder.api.xml.XmlPage
+import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.core.Stash
+import net.minecraft.client.Minecraft
 
 /** Hinter `settings_data.xml`: alles löschen, was das Buch zu diesem Server weiß. */
-class DataPage(private val labels: Labels, private val stash: Stash, private val wiped: () -> Unit) {
+class DataPage(private val stash: Stash) {
+    private val labels = Labels(Minecraft.getInstance(), emptyList(), stash::worldName)
     private var containers = 0
     var hasData: Boolean = false
         private set
@@ -15,7 +18,11 @@ class DataPage(private val labels: Labels, private val stash: Stash, private val
 
     val page: XmlPage = XmlPage.right(StashbookClient.id("settings_data"), this)
 
-    fun refresh() {
+    init {
+        refresh()
+    }
+
+    private fun refresh() {
         val state = stash.state
         containers = state.containers.size
         hasData = containers > 0 || state.excluded.isNotEmpty() || state.excludedEnder.isNotEmpty() || state.worlds.any { it.name != null }
@@ -23,7 +30,7 @@ class DataPage(private val labels: Labels, private val stash: Stash, private val
 
     fun delete() {
         stash.clear()
-        wiped()
+        Session.wiped(stash)
         refresh()
     }
 }

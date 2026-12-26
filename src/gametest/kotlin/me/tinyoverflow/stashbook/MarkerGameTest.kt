@@ -53,7 +53,7 @@ class MarkerGameTest : FabricClientGameTest {
     private fun open(context: ClientGameTestContext, tab: Tab) {
         context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!, BlockPoint(-1, FLOOR, 0), Session) }
         context.waitTick()
-        context.click(BookScreen.tabArea(tab).centerX, BookScreen.tabArea(tab).centerY)
+        context.openTab(tab)
     }
 
     private fun press(context: ClientGameTestContext, vararg rows: Pair<Double, Double>) {
@@ -152,7 +152,7 @@ class MarkerGameTest : FabricClientGameTest {
         context.onClient { Marker.clear() }
         context.setScreen { BookScreen(Session.stash!!, WorldProbe.current!!.copy(dimension = "test:anders"), BlockPoint(0, FLOOR, 0), Session) }
         context.waitTick()
-        context.click(BookScreen.tabArea(Tab.CONTAINERS).centerX, BookScreen.tabArea(Tab.CONTAINERS).centerY)
+        context.openTab(Tab.CONTAINERS)
         press(context, row(context, 0), row(context, 0))
         context.book {
             check(it.opened?.kind == StorageKind.ENDER_CHEST) { "Oben steht ${it.opened}" }
