@@ -92,6 +92,13 @@ class SortingTest {
         assertEquals(SortTarget.None, many())
     }
 
+    @Test fun `ein Rest zaehlt als Lager, wenn es sonst keines gibt`() {
+        val rest = listOf(container("rest", overworld, 2, stacks(1, each = 3)))
+        val player = BlockPoint(0, 64, 0)
+        assertEquals("rest", (storageFor(rest, stone, 64, overworld, player, 64) as SortTarget.Near).hit.container.id)
+        assertEquals(listOf("rest"), storagesFor(rest, mapOf(stone to 64), overworld, player, 64).getValue(stone).map { it.container.id })
+    }
+
     @Test fun `Lager fuer mehrere Items zugleich, ohne Reste, volle und ferne Kisten`() {
         val found = storagesFor(
             listOf(
