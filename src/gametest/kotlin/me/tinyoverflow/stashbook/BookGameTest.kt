@@ -48,6 +48,8 @@ class BookGameTest : FabricClientGameTest {
     private fun grid(context: ClientGameTestContext) {
         context.openBook()
         context.takeScreenshot("book-grid")
+        context.point(60.0, 70.0)
+        context.takeScreenshot("book-grid-tooltip")
     }
 
     private fun search(context: ClientGameTestContext) {
@@ -63,6 +65,8 @@ class BookGameTest : FabricClientGameTest {
             check(shown.startsWith("${nearest.distance} Bl") && shown.endsWith(nearest.container.name!!)) { "Fundort: $shown" }
         }
         context.takeScreenshot("book-search-quarz")
+        context.point(60.0, 70.0)
+        context.takeScreenshot("book-search-tooltip")
     }
 
     private fun nothingFound(context: ClientGameTestContext) {

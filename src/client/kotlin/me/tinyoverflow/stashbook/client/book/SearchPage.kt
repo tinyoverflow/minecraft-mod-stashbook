@@ -32,7 +32,8 @@ class SearchPage(
 
         /** Der nächste Behälter in dieser Welt, sonst der mit der größten Menge. */
         val nearest: String by lazy { locate(total.item).firstOrNull()?.hits?.firstOrNull()?.let(::where).orEmpty() }
-        val tooltip: List<Component> get() = listOf(name, count, nearest).map(Component::literal)
+        val tooltip: List<Component> get() = listOf(name, count, nearest).filter { it.isNotEmpty() }
+            .mapIndexed { i, line -> Component.literal(line).withColor(if (i == 0) 0xffffff else 0xaaaaaa) }
 
         /** Die Entfernung steht vorn, damit sie bei langen Namen nicht abgeschnitten wird. */
         private fun where(hit: Hit): String {
