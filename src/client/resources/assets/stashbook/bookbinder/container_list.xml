@@ -7,17 +7,10 @@
     <EntryView Name="containers" Items="{Binding containers}" Selected="{Binding selected}" DoubleClick="{Binding markRow}" Height="*"
                Panel="{Param Panel}" EmptyTitle="{Param EmptyTitle}" EmptyText="{Param EmptyText}">
         <Entry Tooltip="{Binding tooltip}" Group="{Binding group}">
-            <my:container_row/>
+            <my:container_row Container="{Binding .}"/>
         </Entry>
         <GroupHeader>
-            <Column Gap="0">
-                <Row Gap="4" Height="11" Align="End">
-                    <TextLine Text="{Binding world}" Style="Heading" Width="*"/>
-                    <my:player Visible="{Binding here}"/>
-                </Row>
-                <Line/>
-                <Spacer Size="1"/>
-            </Column>
+            <my:world_header Container="{Binding .}"/>
         </GroupHeader>
     </EntryView>
 </Control>

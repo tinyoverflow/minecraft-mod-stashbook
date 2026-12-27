@@ -62,8 +62,12 @@ fun distances(containers: List<StoredContainer>, current: WorldKey, player: Bloc
 }
 
 /** Fundorte: aktuelle Welt nach Entfernung, dann Endertruhen ohne Ort, dann andere Welten desselben Servers nach Menge. */
-fun locate(containers: List<StoredContainer>, item: ItemKey, current: WorldKey, player: BlockPoint): List<HitGroup> {
-    val hits = containers.filter { it.server == current.server }.mapNotNull { hit(it, item, current, player) }
+fun locate(containers: List<StoredContainer>, item: ItemKey, current: WorldKey, player: BlockPoint): List<HitGroup> =
+    locate(containers, current, player) { it == item }
+
+/** Wie oben für alles, was [wanted] erfüllt, zum Beispiel ein Item mit beliebigen Merkmalen. */
+fun locate(containers: List<StoredContainer>, current: WorldKey, player: BlockPoint, wanted: (ItemKey) -> Boolean): List<HitGroup> {
+    val hits = containers.filter { it.server == current.server }.mapNotNull { hit(it, wanted, current, player) }
     return grouped(hits, current, compareByDescending { it.count }) { found -> found.sumOf { it.count } }
 }
 
@@ -87,9 +91,29 @@ fun overview(containers: List<StoredContainer>, current: WorldKey, player: Block
     return grouped(hits, current, compareByDescending { it.container.lastSeen }) { it.size.toLong() }
 }
 
-private fun hit(container: StoredContainer, item: ItemKey, current: WorldKey, player: BlockPoint): Hit? {
-    val loose = container.slots.sumOf { if (it.item == item) it.count.toLong() else 0L }
-    val packed = container.slots.sumOf { it.packed(item) }
+/** [hits] sind die Behälter dieser Welt, zu denen der Spieler gehen muss. [missing] ist nach der Item-ID, was es dort nicht gibt. */
+data class Errand(val hits: List<Hit>, val missing: Map<String, Long>)
+
+/** Sucht zu jeder Item-ID so viele Behälter, bis die Menge reicht. Einer, der ohnehin auf dem Weg liegt, geht vor, dann der nächste. */
+fun errand(containers: List<StoredContainer>, wanted: Map<String, Long>, current: WorldKey, player: BlockPoint): Errand {
+    val chosen = LinkedHashMap<String, Hit>()
+    val missing = LinkedHashMap<String, Long>()
+    for ((id, amount) in wanted) {
+        var left = amount
+        val here = locate(containers, current, player) { it.id == id }.filterIsInstance<HitGroup.Current>().flatMap { it.hits }
+        for (hit in here.sortedBy { it.container.id !in chosen }) {
+            if (left <= 0) break
+            left -= hit.count
+            chosen.putIfAbsent(hit.container.id, hit)
+        }
+        if (left > 0) missing[id] = left
+    }
+    return Errand(chosen.values.sortedBy { it.distance }, missing)
+}
+
+private fun hit(container: StoredContainer, wanted: (ItemKey) -> Boolean, current: WorldKey, player: BlockPoint): Hit? {
+    val loose = container.slots.sumOf { if (wanted(it.item)) it.count.toLong() else 0L }
+    val packed = container.slots.sumOf { slot -> slot.contents.sumOf { if (wanted(it.item)) it.count.toLong() else 0L } * slot.count }
     if (loose + packed == 0L) return null
     return hit(container, loose + packed, packed = loose == 0L, current, player)
 }

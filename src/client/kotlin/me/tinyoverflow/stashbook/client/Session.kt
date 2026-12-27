@@ -32,6 +32,10 @@ object Session : BookHost {
     var stash: Stash? = null
         private set
 
+    /** Zählt jede Änderung am Bestand. */
+    var changes = 0
+        private set
+
     fun arrive(world: WorldKey, arrival: Arrival, levels: List<String>) {
         val current = stash?.takeIf { server == world.server } ?: load(world.server)
         PresenceCheck.reset()
@@ -55,6 +59,7 @@ object Session : BookHost {
 
     /** Nach jeder Änderung aufrufen. [stash] kann auch ein gerade verlassener Bestand sein, dann eilt es. */
     override fun changed(stash: Stash) {
+        changes++
         store.saveLater(stash.state)
         Sorting.stockChanged()
         if (stash !== this.stash) store.flush()
@@ -70,6 +75,7 @@ object Session : BookHost {
         Sorting.stop()
         stash = null
         server = null
+        changes++
         store.flush()
     }
 

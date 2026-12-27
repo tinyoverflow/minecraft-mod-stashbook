@@ -11,7 +11,7 @@ interface BookActions {
 
     fun closeContents()
 
-    /** Markiert den Behälter oder hebt die Markierung auf. */
+    /** Markiert den Behälter oder hebt die Markierung auf. Nach dem Markieren schließt sich das Buch. */
     fun mark(hit: Hit)
 
     fun remove(container: StoredContainer)

@@ -71,4 +71,4 @@ class PlacesPage(
 
 /** Text des Knopfs, der [hit] markiert. */
 internal fun Labels.mark(hit: Hit?): String =
-    tr(if (hit != null && hit.container.id == Marker.marked) "stashbook.action.unmark" else "stashbook.action.mark")
+    tr(if (hit != null && Marker.isMarked(hit.container.id)) "stashbook.action.unmark" else "stashbook.action.mark")

@@ -122,5 +122,11 @@
   "stashbook.settings.toasts.sorting": "Sorting",
   "stashbook.settings.toasts.sorting.hint": "When you turn sorting on or off. Without the note, it is shown above the hotbar.",
   "stashbook.settings.toasts.containers": "Containers",
-  "stashbook.settings.toasts.containers.hint": "When the book adds or removes a container."
+  "stashbook.settings.toasts.containers.hint": "When the book adds or removes a container.",
+  "key.stashbook.unmark": "Clear All Highlights",
+  "stashbook.action.mark.world": "Highlight in the world",
+  "stashbook.action.unmark.world": "Clear highlight",
+  "stashbook.unmarked": "All highlights cleared",
+  "stashbook.unmarked.none": "Nothing is highlighted",
+  "stashbook.found.none": "Not in any container"
 }

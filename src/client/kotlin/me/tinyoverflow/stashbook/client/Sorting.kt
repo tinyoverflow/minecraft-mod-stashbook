@@ -231,7 +231,7 @@ object Sorting {
         val target = target
         return shown.flatMap { hit ->
             // Der Bestand kann neuer sein als die Wahl.
-            val container = Session.stash?.get(hit.container.id)?.takeIf { it.id != Marker.marked } ?: return@flatMap emptyList()
+            val container = Session.stash?.get(hit.container.id)?.takeIf { !Marker.isMarked(it.id) } ?: return@flatMap emptyList()
             val style = if (target is SortTarget.Many) style(color(target.share(hit))) else STYLE
             Marker.outline(Marker.places(container, hit.place), world).map { it to style }
         }

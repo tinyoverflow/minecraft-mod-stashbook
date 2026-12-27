@@ -13,6 +13,8 @@ It runs entirely on your client. The server needs nothing installed, so it works
 3. Type what you are looking for. The left page lists the matching items, the right page the containers they are in, nearest first.
 4. Double-click a container to highlight it in the world, even through walls. The highlight disappears once you open it.
 
+Need several containers? Click the small **flag** at the right edge of each one, the book stays open. Press **U** to clear all highlights.
+
 ![A highlighted chest, visible through a wall](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/highlight.jpg)
 
 Prefer not to click bookmarks? Turn on **automatic tracking** in the settings and every container you open is remembered.
@@ -63,7 +65,7 @@ Full containers are skipped in all views. Containers count up to 64 blocks away,
 
 ## Settings
 
-All settings are in the book, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order. Both keys can be changed in Minecraft's own controls menu.
+All settings are in the book, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order. All keys can be changed in Minecraft's own controls menu.
 
 ## Requirements
 
@@ -74,6 +76,10 @@ All settings are in the book, behind the last tab. There you also choose between
 Stashbook is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mod-bookbinder), which is already included.
 
 A small note tells you when a container was added or removed and when sorting is on or off. You can turn off either one under "Toasts".
+
+## For developers
+
+Other mods can ask for the stored amounts, show the list of containers in their own book and highlight containers with `me.tinyoverflow.stashbook.api.Stashbook`. `./gradlew publishToMavenLocal` makes it available to your build.
 
 ## Your data
 

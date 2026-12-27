@@ -12,7 +12,7 @@
         <my:section Title="{Text stashbook.statistics.recent}"/>
         <EntryView Name="recent" Items="{Binding recent}" Select="{Binding openContainer}" Height="*">
             <Entry Tooltip="{Binding tooltip}">
-                <my:container_row/>
+                <my:container_row Container="{Binding .}"/>
             </Entry>
         </EntryView>
     </Column>

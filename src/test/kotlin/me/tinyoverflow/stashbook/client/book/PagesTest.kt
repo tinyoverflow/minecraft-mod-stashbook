@@ -23,6 +23,8 @@ class PagesTest {
 
     @Test fun `every page fits its model`() {
         PlayerFigure.register()
+        ContainerTile.register()
+        WorldHeader.register()
         for ((name, model) in pages) XmlPage.check(Identifier.fromNamespaceAndPath("stashbook", name), model.java)
     }
 

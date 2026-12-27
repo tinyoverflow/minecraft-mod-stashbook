@@ -122,5 +122,11 @@
   "stashbook.settings.toasts.sorting": "Einsortieren",
   "stashbook.settings.toasts.sorting.hint": "Wenn du das Einsortieren ein- oder ausschaltest. Ohne Zettel steht es über der Schnellleiste.",
   "stashbook.settings.toasts.containers": "Behälter",
-  "stashbook.settings.toasts.containers.hint": "Wenn das Buch einen Behälter aufnimmt oder entfernt."
+  "stashbook.settings.toasts.containers.hint": "Wenn das Buch einen Behälter aufnimmt oder entfernt.",
+  "key.stashbook.unmark": "Alle Markierungen entfernen",
+  "stashbook.action.mark.world": "In der Welt markieren",
+  "stashbook.action.unmark.world": "Markierung aufheben",
+  "stashbook.unmarked": "Alle Markierungen entfernt",
+  "stashbook.unmarked.none": "Nichts markiert",
+  "stashbook.found.none": "Liegt in keiner Kiste"
 }

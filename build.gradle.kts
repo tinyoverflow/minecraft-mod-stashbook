@@ -4,6 +4,7 @@ plugins {
     id("net.fabricmc.fabric-loom") version "1.20.2"
     kotlin("jvm") version "2.5.0"
     id("com.modrinth.minotaur") version "2.10.0"
+    `maven-publish`
 }
 
 // Version, changelog and Modrinth, the same for all mods. Uses the folder next to this one if it is there.
@@ -81,5 +82,8 @@ tasks.processResources {
 tasks.jar { from("COPYING", "COPYING.LESSER") }
 
 tasks.test { useJUnitPlatform() }
+
+// Only for other mods on this computer that use me.tinyoverflow.stashbook.api: ./gradlew publishToMavenLocal
+publishing { publications { create<MavenPublication>("mod") { from(components["java"]) } } }
 
 modrinth { dependencies { required.project("fabric-language-kotlin") } }

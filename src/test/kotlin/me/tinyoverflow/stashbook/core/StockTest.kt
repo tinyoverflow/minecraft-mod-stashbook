@@ -148,4 +148,29 @@ class StockTest {
         assertEquals(listOf(70L, 51L, 5L), groups.map { it.count })
         assertEquals(listOf("a1", "a2"), groups[1].items.map { it.item.id })
     }
+
+    private fun errandFor(stock: List<StoredContainer>, vararg wanted: Pair<ItemKey, Long>) = errand(stock, wanted.associate { it.first.id to it.second }, overworld, origin)
+
+    @Test fun `holt nur so viele Behaelter wie noetig und die naechsten zuerst`() {
+        val stock = listOf(container(overworld, 30, quartz to 64), container(overworld, 20, quartz to 10), container(overworld, 10, quartz to 10))
+        val errand = errandFor(stock, quartz to 15)
+        assertEquals(listOf(10, 20), errand.hits.map { it.distance })
+        assertEquals(emptyMap(), errand.missing)
+    }
+
+    @Test fun `ein ohnehin besuchter Behaelter geht vor`() {
+        val stock = listOf(container(overworld, 30, stone to 1, quartz to 64), container(overworld, 10, quartz to 64))
+        assertEquals(listOf(30), errandFor(stock, stone to 1, quartz to 5).hits.map { it.distance })
+    }
+
+    @Test fun `Bestand anderer Welten hilft beim Holen nicht`() {
+        val errand = errandFor(listOf(container(nether, 1, quartz to 64), container(overworld, 1, quartz to 4)), quartz to 10, stone to 3)
+        assertEquals(1, errand.hits.size)
+        assertEquals(mapOf(quartz.id to 6L, stone.id to 3L), errand.missing)
+    }
+
+    @Test fun `zum Holen zaehlen alle Merkmale eines Items zusammen`() {
+        val stock = listOf(container(overworld, 1, quartz.copy(variant = "a") to 2, quartz.copy(variant = "b") to 3))
+        assertEquals(5, errandFor(stock, quartz to 5).hits.single().count)
+    }
 }

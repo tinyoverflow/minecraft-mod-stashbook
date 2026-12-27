@@ -3,6 +3,8 @@ package me.tinyoverflow.stashbook
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.BookbinderScreen
 import me.tinyoverflow.bookbinder.api.widget.SortOrder
+import me.tinyoverflow.bookbinder.internal.BookHeight
+import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.SearchField
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.client.book.BookScreen
@@ -15,6 +17,8 @@ import net.minecraft.client.KeyMapping
 /** Bedient das Buch mit Maus und Tastatur und legt Screenshots zum Vergleich mit den Mockups ab. */
 class BookGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
+        // Sonst passt auf die höheren Seiten alles, was hier zu viel sein soll.
+        context.onClient { Config.get().setBookHeight(BookHeight.COMPACT) }
         context.useGerman()
         context.worldBuilder().create().use {
             context.window(1680, 944, 4)
