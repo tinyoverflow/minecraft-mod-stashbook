@@ -3,6 +3,7 @@ package me.tinyoverflow.stashbook
 import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.stashbook.client.ContainerWatch
 import me.tinyoverflow.stashbook.client.Marker
+import me.tinyoverflow.stashbook.client.Notices
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
 import me.tinyoverflow.stashbook.client.SortView
@@ -79,6 +80,8 @@ class SortingGameTest : FabricClientGameTest {
         select(context, 0)
         expect(context, null, "Vor dem Einschalten")
         press(context)
+        context.expectToast(Notices.SORTING, "Einsortieren an: Beste Kiste für das Item in deiner Hand")
+        context.takeScreenshot("sorting-toast")
         expect(context, id(0, 4), "Stein gehört ins Lager, nicht zum Rest")
         select(context, 1)
         expect(context, id(2, 0), "Erde")
@@ -239,5 +242,10 @@ class SortingGameTest : FabricClientGameTest {
         context.onClient { Session.stash!!.untrack(id(2, 0)); check(Sorting.outlines(WorldProbe.current!!).isEmpty()) { "Entfernter Behälter umrandet" } }
         press(context)
         expect(context, null, "Ausgeschaltet")
+        context.expectToast(Notices.SORTING, "Einsortieren aus: ")
+        context.onClient { Settings.toastSorting = false }
+        repeat(2) { press(context) }
+        context.expectToast(Notices.SORTING, "Einsortieren aus: ")
+        context.onClient { Settings.toastSorting = true }
     }
 }

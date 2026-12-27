@@ -110,5 +110,17 @@
   "stashbook.settings.sort.inventory": "inventory",
   "stashbook.settings.sort.inventory.hint": "%s shows all containers for the items in your inventory. In an open container, items that belong there are blue. Shulker boxes and bundles with matching contents have a blue frame.",
   "stashbook.settings.range": "Range",
-  "stashbook.settings.range.hint": "How far away a container may be when sorting."
+  "stashbook.settings.range.hint": "How far away a container may be when sorting.",
+  "stashbook.toast.added": "Container added",
+  "stashbook.toast.removed": "Container removed",
+  "stashbook.toast.sorting.on": "Sorting on",
+  "stashbook.toast.sorting.best": "Best container for the item in your hand",
+  "stashbook.toast.sorting.all": "All containers for the item in your hand",
+  "stashbook.toast.sorting.inventory": "All containers for your inventory",
+  "stashbook.settings.toasts": "Toasts",
+  "stashbook.settings.toasts.description": "When a small note appears at the edge of the screen.",
+  "stashbook.settings.toasts.sorting": "Sorting",
+  "stashbook.settings.toasts.sorting.hint": "When you turn sorting on or off. Without the note, it is shown above the hotbar.",
+  "stashbook.settings.toasts.containers": "Containers",
+  "stashbook.settings.toasts.containers.hint": "When the book adds or removes a container."
 }

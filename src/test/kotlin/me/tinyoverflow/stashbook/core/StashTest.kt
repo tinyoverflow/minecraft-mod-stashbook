@@ -73,10 +73,11 @@ class StashTest {
     @Test fun `fehlende Orte entfernen Behaelter aber nie Endertruhen`() {
         stash.track(capture(at(0), 1, StorageKind.LARGE_CHEST, half = 1))
         stash.track(ender(at(5), 2))
-        stash.removePlace(at(0))
-        assertEquals(listOf(at(1)), all.first().places)
-        stash.removePlace(at(1))
-        stash.removePlace(at(5))
+        assertTrue(stash.removePlace(at(0)).isEmpty())
+        val left = all.first()
+        assertEquals(listOf(at(1)), left.places)
+        assertEquals(listOf(left), stash.removePlace(at(1)))
+        assertTrue(stash.removePlace(at(5)).isEmpty())
         assertEquals(StorageKind.ENDER_CHEST, all.single().kind)
         assertTrue(all.single().places.isEmpty())
     }

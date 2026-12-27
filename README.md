@@ -73,6 +73,8 @@ All settings are in the book, behind the last tab. There you also choose between
 
 Stashbook is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mod-bookbinder), which is already included.
 
+A small note tells you when a container was added or removed and when sorting is on or off. You can turn off either one under "Toasts".
+
 ## Your data
 
 Everything stays on your computer. Stashbook sends nothing to anyone. Your containers are saved in the `stashbook` folder of your game directory and can be deleted from within the book.

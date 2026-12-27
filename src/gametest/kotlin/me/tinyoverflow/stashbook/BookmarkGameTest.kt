@@ -6,6 +6,7 @@ import me.tinyoverflow.bookbinder.api.Skins
 import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.ContainerWatch
+import me.tinyoverflow.stashbook.client.Notices
 import me.tinyoverflow.stashbook.client.Settings
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.name
@@ -60,9 +61,11 @@ class BookmarkGameTest : FabricClientGameTest {
         context.takeScreenshot("bookmark-off")
         clickBookmark(context)
         context.onClient { check(tracked.size == 1 && button(it)!!.tracked) { "Klick erfasst nicht" } }
+        context.expectToast(Notices.CONTAINERS, "Behälter aufgenommen: Truhe")
         context.takeScreenshot("bookmark-on")
         clickBookmark(context)
         context.onClient { check(tracked.isEmpty() && !button(it)!!.tracked) { "Zweiter Klick entfernt nicht" } }
+        context.expectToast(Notices.CONTAINERS, "Behälter entfernt: Truhe")
         context.closeContainer()
         context.onClient { check(tracked.isEmpty()) { "Schließen erfasst wieder" } }
     }

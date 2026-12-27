@@ -1,6 +1,7 @@
 package me.tinyoverflow.stashbook
 
 import me.tinyoverflow.stashbook.client.ContainerWatch
+import me.tinyoverflow.stashbook.client.Notices
 import me.tinyoverflow.stashbook.client.storageKind
 import me.tinyoverflow.stashbook.core.StorageKind
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction
 /** Baut erfasste Behälter ab und prüft, was das Buch vergisst. */
 class PresenceGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
+        context.useGerman()
         context.worldBuilder().create().use { game ->
             context.platform(game)
             context.place(game, 2, 0, "minecraft:chest[facing=west,type=right]")
@@ -66,6 +68,7 @@ class PresenceGameTest : FabricClientGameTest {
         context.onClient { check(tracked.last().places.single().pos.z == 1) { "Hälfte noch da: $tracked" } }
         breakBlock(context, 1)
         context.onClient { check(tracked.single().kind == StorageKind.ENDER_CHEST) { "Nicht sofort entfernt: $tracked" } }
+        context.expectToast(Notices.CONTAINERS, "Behälter entfernt: Große Truhe")
     }
 
     private fun breakBlock(context: ClientGameTestContext, z: Int) {

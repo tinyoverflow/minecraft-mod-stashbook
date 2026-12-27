@@ -49,7 +49,7 @@ internal fun ClientGameTestContext.openTab(tab: BookScreen.Tab) =
     click(read { checkNotNull(it.getTabArea(tab.id)) { "Kein Reiter für $tab" } })
 
 /** Kategorien im Kapitel von Stashbook, in ihrer Reihenfolge. */
-internal enum class Category { CAPTURE, MARKING, WORLDS, DATA }
+internal enum class Category { CAPTURE, MARKING, TOASTS, WORLDS, DATA }
 
 /** Öffnet die Einstellungen aus dem Buch heraus, das gerade offen ist. */
 internal fun ClientGameTestContext.openSettings(category: Category) {

@@ -110,5 +110,17 @@
   "stashbook.settings.sort.inventory": "ganzes Inventar",
   "stashbook.settings.sort.inventory.hint": "%s zeigt alle Kisten für die Items in deinem Inventar. In einer offenen Kiste sind die Items blau, die hineingehören. Einen blauen Rahmen haben Shulker-Kisten und Bündel mit passendem Inhalt.",
   "stashbook.settings.range": "Reichweite",
-  "stashbook.settings.range.hint": "So weit darf eine Kiste beim Einsortieren entfernt sein."
+  "stashbook.settings.range.hint": "So weit darf eine Kiste beim Einsortieren entfernt sein.",
+  "stashbook.toast.added": "Behälter aufgenommen",
+  "stashbook.toast.removed": "Behälter entfernt",
+  "stashbook.toast.sorting.on": "Einsortieren an",
+  "stashbook.toast.sorting.best": "Beste Kiste für das Item in deiner Hand",
+  "stashbook.toast.sorting.all": "Alle Kisten für das Item in deiner Hand",
+  "stashbook.toast.sorting.inventory": "Alle Kisten für dein Inventar",
+  "stashbook.settings.toasts": "Meldungen",
+  "stashbook.settings.toasts.description": "Wann ein kleiner Zettel am Rand des Bildschirms erscheint.",
+  "stashbook.settings.toasts.sorting": "Einsortieren",
+  "stashbook.settings.toasts.sorting.hint": "Wenn du das Einsortieren ein- oder ausschaltest. Ohne Zettel steht es über der Schnellleiste.",
+  "stashbook.settings.toasts.containers": "Behälter",
+  "stashbook.settings.toasts.containers.hint": "Wenn das Buch einen Behälter aufnimmt oder entfernt."
 }
