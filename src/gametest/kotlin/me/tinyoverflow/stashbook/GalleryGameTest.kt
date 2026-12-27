@@ -78,7 +78,7 @@ class GalleryGameTest : FabricClientGameTest {
             context.waitTicks(3)
             context.closeContainer()
 
-            // Hintergrund für das Titelbild, siehe tools/title
+            // Hintergrund für das Titelbild, siehe tools/page in Bookbinder
             game.server.runCommand("tp @a 0.5 $FLOOR -3.5 0 -2")
             context.waitTicks(60)
             context.takeScreenshot("title-background")

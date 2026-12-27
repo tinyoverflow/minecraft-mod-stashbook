@@ -61,15 +61,17 @@ Full containers are skipped in all views. Containers count up to 64 blocks away,
 - Minecraft only tells your client what is in a container **while you have it open**. If other players or hoppers change it, the book shows the new contents the next time you look inside.
 - Removing an entry from the book never touches the container in the world.
 
+## Settings
+
+All settings are in the book, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order. Both keys can be changed in Minecraft's own controls menu.
+
 ## Requirements
 
 - Minecraft 26.3 with [Fabric Loader](https://fabricmc.net/use/)
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 
-The book is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mod-bookbinder), which is already included.
-
-Both keys can be changed in Minecraft's own controls menu. All other settings are in the book too, behind the last tab. There you also choose between the light book, the dark book and the look of your resource pack, and you can hide tabs or change their order.
+Stashbook is built with [Bookbinder](https://github.com/tinyoverflow/minecraft-mod-bookbinder), which is already included.
 
 ## Your data
 
