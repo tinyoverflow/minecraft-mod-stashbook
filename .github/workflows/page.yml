@@ -1,0 +1,22 @@
+# Updates the page on Modrinth when the README or the pictures change. Releases have their own workflow, build.yml.
+name: Page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - gallery/**
+      - .github/workflows/page.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    uses: tinyoverflow/minecraft-mod-common/.github/workflows/page.yml@v1
+    with:
+      modrinth-project: ${{ vars.MODRINTH_PROJECT_ID }}
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
