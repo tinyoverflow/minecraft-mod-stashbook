@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/title.png" alt="Stashbook" width="100%">
+[![Stashbook: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/video.jpg)](https://youtu.be/jRiExqsdFfE)
 
 **Which chest did I put that in?** Stashbook remembers what is inside your storage containers and lets you search all of them from anywhere, in a book that looks like it belongs in Minecraft.
 
