@@ -1,8 +1,8 @@
-[![Stashbook: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/video.jpg)](https://youtu.be/jRiExqsdFfE)
+<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/title.png" alt="Stashbook" width="100%">
 
 **Which chest did I put that in?** Stashbook remembers what is inside your storage containers and lets you search all of them from anywhere, in a book that looks like it belongs in Minecraft.
 
-![Searching for quartz shows the matching items and the containers they are in](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/search.png)
+[![Stashbook: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/video.jpg)](https://youtu.be/jRiExqsdFfE)
 
 It runs entirely on your client. The server needs nothing installed, so it works in singleplayer, on vanilla servers and on large networks alike.
 
