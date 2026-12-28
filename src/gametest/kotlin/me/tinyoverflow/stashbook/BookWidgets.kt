@@ -42,6 +42,13 @@ internal fun ClientGameTestContext.entryArea(page: (BookScreen) -> XmlPage?, nam
     checkNotNull(view.getEntryArea(entry(book))) { "Kein solcher Eintrag in „$name“" }
 }
 
+/** Wo der erste Treffer der Suche steht. */
+internal fun ClientGameTestContext.firstResult(): Area = read { book ->
+    @Suppress("UNCHECKED_CAST")
+    val view = book.widget(book.leftPage, "list") as EntryView<Any>
+    checkNotNull(view.getEntryArea(view.entries.first())) { "Kein Treffer zu sehen" }
+}
+
 internal fun ClientGameTestContext.clickLeftEntry(name: String, entry: (BookScreen) -> Any) = click(entryArea({ it.leftPage }, name, entry))
 internal fun ClientGameTestContext.clickRightEntry(name: String, entry: (BookScreen) -> Any) = click(entryArea({ it.rightPage }, name, entry))
 

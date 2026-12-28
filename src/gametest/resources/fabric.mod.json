@@ -22,8 +22,10 @@
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.BookGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.DesignGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.PackGameTest" },
-      { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.CompareGameTest" }
+      { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.CompareGameTest" },
+      { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.VideoGameTest" }
     ]
   },
+  "mixins": ["stashbook-gametest.mixins.json"],
   "depends": { "stashbook": "*" }
 }
