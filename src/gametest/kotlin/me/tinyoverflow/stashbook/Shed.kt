@@ -85,9 +85,10 @@ internal class Shed(private val context: ClientGameTestContext, private val game
             Store("Copper", 0, 2, -12, .5, -9.0, "copper_ingot" to 980, "raw_copper" to 230),
             Store("Gold", 2, 2, -12, 2.5, -9.0, "gold_ingot" to 270, "gold_nugget" to 77),
             Store("Food", 4, 2, -12, 3.8, -9.0, "bread" to 210, "carrot" to 144, "cooked_beef" to 64),
-            Store("Nether trip", 5, 0, -9, 3.5, -8.5, "quartz" to 96, "obsidian" to 40, "magma_block" to 30),
+            Store("Nether trip", 5, 0, -9, 3.5, -8.5, "quartz" to 220, "obsidian" to 40, "magma_block" to 30),
             Store("Colors", 5, 1, -9, 3.5, -8.5, "blue_dye" to 64, "red_dye" to 58, "white_wool" to 120),
         )
         val IRON = STORES.first { it.name == "Iron" }
+        val REDSTONE = STORES.first { it.name == "Redstone" }
     }
 }

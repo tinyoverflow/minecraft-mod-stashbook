@@ -64,12 +64,14 @@ internal fun ClientGameTestContext.openSettings(category: Category) {
     openCategory(category)
 }
 
+internal fun ClientGameTestContext.categoryArea(category: Category): Area = onSettings { book ->
+    @Suppress("UNCHECKED_CAST")
+    val list = book.tab.left().widgets().filterIsInstance<EntryView<*>>().single() as EntryView<Any>
+    checkNotNull(list.getEntryArea(list.entries[category.ordinal])) { "$category ist nicht zu sehen" }
+}
+
 internal fun ClientGameTestContext.openCategory(category: Category) {
-    click(onSettings { book ->
-        @Suppress("UNCHECKED_CAST")
-        val list = book.tab.left().widgets().filterIsInstance<EntryView<*>>().single() as EntryView<Any>
-        checkNotNull(list.getEntryArea(list.entries[category.ordinal])) { "$category ist nicht zu sehen" }
-    })
+    click(categoryArea(category))
     input.setCursorPos(1.0, 1.0)
     waitTicks(12)
 }

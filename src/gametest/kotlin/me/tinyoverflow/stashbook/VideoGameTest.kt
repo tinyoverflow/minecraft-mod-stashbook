@@ -4,12 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.api.BookbinderScreen
+import me.tinyoverflow.bookbinder.api.widget.SettingRow
 import me.tinyoverflow.bookbinder.api.xml.XmlPage
 import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.BookmarkButton
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
+import me.tinyoverflow.stashbook.client.SortView
 import me.tinyoverflow.stashbook.client.Sorting
 import me.tinyoverflow.stashbook.client.StashbookClient
 import me.tinyoverflow.stashbook.client.book.BookScreen
@@ -26,6 +28,10 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.InteractionHand
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.Items
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import java.nio.file.Path
@@ -306,17 +312,16 @@ class VideoGameTest : FabricClientGameTest {
         film.hold(.4)
     }
 
+    /** Volle Taschen: erst alles auf einmal, dann die beiden Ansichten für ein einzelnes Item. */
     private fun sort() {
         film.cut {
-            context.onClient { Marker.clear() }
-            listOf("redstone 37", "oak_log 23", "iron_ingot 18", "bread 12", "copper_ingot 41", "cobblestone 64").forEachIndexed { slot, item ->
-                run("item replace entity @p hotbar.$slot with minecraft:$item")
-            }
+            context.onClient { Marker.clear(); Settings.sortView = SortView.INVENTORY }
+            POCKETS.forEachIndexed { slot, item -> run("item replace entity @p hotbar.$slot with minecraft:$item") }
             view(1.5, 4.0, 176, -4)
             context.onClient { it.player!!.inventory.selectedSlot = 8 }
         }
         film.look(spot(.5, 1.6, -11.0), 1.6)
-        film.walk(.5, -4.6, .06)
+        film.walk(.5, -2.6, .06)
         film.fadeIn()
         film.voice("pockets")
         film.pause(.4)
@@ -324,40 +329,48 @@ class VideoGameTest : FabricClientGameTest {
         film.say("N", "Show where things belong")
         film.cue(.5)
         context.input.pressKey(Sorting.key)
-        film.cue(1.6)
-        select(0)
-        film.cue(3.2)
-        film.look(spot(-1.5, 2.3, -11.0), 1.2)
-        film.pause(.4)
-        film.voice("next")
-        select(1)
-        film.look(spot(-2.0, .9, -10.5), 1.2)
-        film.cue(1.8)
-        select(4)
-        film.look(spot(.5, 2.3, -11.0), 1.2)
-        film.pause(.6)
-        select(2)
+        film.pause(.7)
         film.look(front(Shed.IRON), 1.6)
-        film.walk(-3.3, -9.2, .07)
+        film.walk(-2.7, -9.1, .07)
         film.arrive()
         film.settle()
         open()
-        film.voice("done")
-        val before = context.computeOnClient<Int, RuntimeException> { it.player!!.inventory.countItem(net.minecraft.world.item.Items.IRON_INGOT) }
-        val own = context.computeOnClient<Pair<Double, Double>, RuntimeException> { client ->
-            val screen = client.gui.screen() as AbstractContainerScreen<*>
-            val frame = screen as ContainerFrameAccessor
-            val slot = screen.menu.slots.last { it.item.item === net.minecraft.world.item.Items.IRON_INGOT }
-            val scale = client.window.guiScale
-            (frame.leftPos + slot.x + 8.0) * scale to (frame.topPos + slot.y + 8.0) * scale
-        }
-        film.point(own.first, own.second)
-        context.input.holdShift()
-        film.click()
-        context.input.releaseShift()
-        context.onClient { check(it.player!!.inventory.countItem(net.minecraft.world.item.Items.IRON_INGOT) < before) { "Nicht einsortiert" } }
-        film.pause(.4)
+        film.voice("slots")
+        store(Items.IRON_INGOT)
+        film.pause(.2)
         close()
+        film.look(front(Shed.REDSTONE), 1.0)
+        film.hold(.9)
+        film.settle()
+        open()
+        film.voice("done")
+        store(Items.REDSTONE)
+        film.pause(.3)
+        close()
+
+        film.look(spot(.5, 1.7, -11.0), 1.6)
+        film.walk(.5, -4.6, .06)
+        film.voice("modes")
+        film.say(null, "Two more modes in the settings")
+        film.cue(1.4)
+        showSorting(SortView.BEST) { film.voice("best") }
+        film.say(null, "Best: one chest for the item in your hand")
+        select(2)
+        film.pause(.6)
+        film.voice("next")
+        select(1)
+        film.look(spot(-1.0, .9, -10.5), 1.2)
+        film.pause(.8)
+        select(8)
+        film.voice("all")
+        // Etwas nach rechts, damit das Item in der Hand keine Kiste verdeckt
+        film.look(spot(1.3, 1.5, -11.0), 1.6)
+        film.walk(.2, -.6, .06)
+        showSorting(SortView.ALL) {}
+        film.say(null, "All: blue has the most, red the least")
+        select(4)
+        film.voice("colors")
+        film.pause(1.2)
         context.input.pressKey(Sorting.key)
         select(8)
         film.voice("end")
@@ -367,6 +380,62 @@ class VideoGameTest : FabricClientGameTest {
         film.cue(6.0)
         film.title(true)
         film.pause(2.2)
+    }
+
+    /** Legt ein Item mit Umschalt-Klick in die offene Kiste. */
+    private fun store(item: Item) {
+        fun carried() = context.computeOnClient<Int, RuntimeException> { it.player!!.inventory.countItem(item) }
+        val before = carried()
+        val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> { client ->
+            val screen = client.gui.screen() as AbstractContainerScreen<*>
+            val frame = screen as ContainerFrameAccessor
+            val slot = screen.menu.slots.last { it.item.item === item }
+            val scale = client.window.guiScale
+            (frame.leftPos + slot.x + 8.0) * scale to (frame.topPos + slot.y + 8.0) * scale
+        }
+        film.hold(.6)
+        film.point(x, y)
+        film.hold(.5)
+        // Die Testeingabe meldet beim Klick keine Umschalttaste
+        context.onClient { client ->
+            val screen = client.gui.screen()!!
+            val scale = client.window.guiScale.toDouble()
+            val event = MouseButtonEvent(x / scale, y / scale, MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT))
+            screen.mouseClicked(event, false)
+            screen.mouseReleased(event)
+        }
+        film.hold(.3)
+        context.onClient { check(it.player!!.containerMenu.carried.isEmpty) { "$item hängt an der Maus" } }
+        check(carried() < before) { "$item nicht einsortiert" }
+    }
+
+    /** Stellt im Einstellungsbuch um, was das Einsortieren zeigt. [chosen] läuft, sobald die Maus auf dem Wert steht. */
+    private fun showSorting(view: SortView, chosen: () -> Unit) {
+        openBook()
+        point(context.onSettings { checkNotNull((it as BookScreen).settingsTabArea) })
+        film.click()
+        film.hold(.3)
+        point(context.categoryArea(Category.MARKING))
+        film.click()
+        film.hold(.3)
+        val row = context.setting<SettingRow>(1)
+        val field = context.areaOf(row)
+        point(field, field.w - 34.0)
+        film.click()
+        val note = context.onSettings { checkNotNull(row.overlay) }
+        context.waitFor { note.acceptsClick(true) }
+        film.hold(.2)
+        val sheet = context.onSettings { note.area }
+        point(sheet, sheet.w * .5, sheet.h * (view.ordinal + .5) / SortView.entries.size)
+        chosen()
+        film.hold(1.0)
+        film.click()
+        context.onClient { check(Settings.sortView == view) { "Noch ${Settings.sortView}" } }
+        film.hold(.8)
+        // Erst zurück ins Buch, dann ins Spiel
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        film.hold(.15)
+        close()
     }
 
     private fun select(slot: Int) = context.input.pressKey { it.keyHotbarSlots[slot] }
@@ -387,6 +456,7 @@ class VideoGameTest : FabricClientGameTest {
     }
 
     private companion object {
+        val POCKETS = listOf("redstone 37", "oak_log 23", "copper_ingot 41", "iron_ingot 18", "quartz 29", "cobblestone 64")
         const val SEED = "8034439"
         const val GROUND = 71
     }
