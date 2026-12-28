@@ -389,7 +389,17 @@ public final class Film {
     /** One picture further. */
     private static void turn() {
         var client = Minecraft.getInstance();
-        if (gaze == null || client.gui.screen() != null || client.player == null) return;
+        if (gaze == null || client.player == null) return;
+        if (client.gui.screen() != null) {
+            // Goes on from rest afterwards, instead of catching up all at once
+            yawSpeed = pitchSpeed = 0;
+            if (turnYaw != null) {
+                double[] to = angles(gaze.get());
+                turnYaw = new Glide(yaw - to[0], 0, frame, turnYaw.seconds);
+                turnPitch = new Glide(pitch - to[1], 0, frame, turnPitch.seconds);
+            }
+            return;
+        }
         adopt(client);
         if (flight != null && eye != client.player) {
             Vec3 next = flight.add(flights[0].at(), flights[1].at(), flights[2].at());
