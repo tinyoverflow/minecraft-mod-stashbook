@@ -2,6 +2,7 @@ package me.tinyoverflow.stashbook.client
 
 import me.tinyoverflow.bookbinder.api.BookInfo
 import me.tinyoverflow.bookbinder.api.BookbinderMod
+import me.tinyoverflow.bookbinder.api.UpdateSource
 import me.tinyoverflow.bookbinder.api.settings.Setting
 import me.tinyoverflow.bookbinder.api.settings.SettingValue
 import me.tinyoverflow.bookbinder.api.settings.SettingsCategory
@@ -16,6 +17,8 @@ import net.minecraft.network.chat.MutableComponent
 object StashbookSettings : BookbinderMod {
     /** Ein `null` als Wert versteht das Einstellungsbuch als „nichts gewählt“. */
     private const val UNLIMITED = 0
+
+    override fun getUpdates(): UpdateSource = UpdateSource.github("tinyoverflow/minecraft-mod-stashbook").withModrinth("DjS78lgX")
 
     override fun getBooks(): List<BookInfo> = listOf(
         BookScreen.Tab.entries.fold(BookInfo.of(BookScreen.ID, Component.translatable("stashbook.title"))) { book, tab ->
