@@ -45,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Film {
     private static final int RATE = Integer.getInteger("film.rate", 60);
+    /** For small screens: hard cuts, a big title, and captions that are added later. */
+    public static final boolean SHORT = System.getenv("SHORT") != null;
     private static final String[] ARROW = {
         "X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooooX", "XoooooooX", "XooooXXXXX", "XooXooX", "XoX XooX", "XX  XooX", "X    XooX", "     XooX", "      XX"
     };
@@ -69,6 +71,8 @@ public final class Film {
     private static WritableByteChannel output;
     private static long startedAt;
     private static PrintWriter sounds;
+    /** Where the mouse is in each picture, so a short one can show that part of the book larger. */
+    private static PrintWriter views;
     private static final Identifier TITLE = Identifier.fromNamespaceAndPath("stashbook-gametest", "textures/title.png");
     private static boolean title;
     private static long titleSince = Long.MIN_VALUE / 2;
@@ -127,6 +131,7 @@ public final class Film {
             var target = client.gameRenderer.mainRenderTarget();
             try {
                 sounds = new PrintWriter(Files.newBufferedWriter(Path.of(file + ".tsv")), true);
+                if (SHORT) views = new PrintWriter(Files.newBufferedWriter(Path.of(file + ".view")), true);
                 encoder = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", target.width + "x" + target.height,
                     "-framerate", "" + RATE, "-i", "-", "-vf", "vflip,scale=out_color_matrix=bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", file.toString())
@@ -139,7 +144,7 @@ public final class Film {
             frame = 0;
             startedAt = System.nanoTime();
             // The first scene fades in as well
-            dark = 1;
+            dark = SHORT ? 0 : 1;
             running = true;
         });
     }
@@ -180,8 +185,9 @@ public final class Film {
 
     /** Nobody sees what happens in between. */
     public void cut(Runnable change) {
-        move(.8, at -> dark = ease(at));
+        if (!SHORT) move(.8, at -> dark = ease(at));
         stay();
+        if (SHORT) context.runOnClient(client -> views.println("cut"));
         context.runOnClient(client -> {
             offset = now() - System.nanoTime();
             running = false;
@@ -201,6 +207,7 @@ public final class Film {
     public void fadeIn() { fadeIn(.9); }
 
     public void fadeIn(double seconds) {
+        if (SHORT) return;
         move(seconds, at -> dark = 1 - ease(at));
     }
 
@@ -525,6 +532,14 @@ public final class Film {
     public static void before() {
         if (!running) return;
         frame++;
+        if (SHORT) {
+            var client = Minecraft.getInstance();
+            var window = client.getWindow();
+            var screen = client.gui.screen();
+            // How much larger it may be, so that a page or a chest fills the picture
+            double zoom = screen == null ? 0 : window.getGuiScaledWidth() / (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> ? -225.0 : 288);
+            views.println(zoom + "\t" + client.mouseHandler.xpos() / window.getScreenWidth() + "\t" + client.mouseHandler.ypos() / window.getScreenHeight());
+        }
         turn();
         var current = motion;
         if (current == null) return;
@@ -555,7 +570,7 @@ public final class Film {
         if (!running) return;
         var client = Minecraft.getInstance();
         g.nextStratum();
-        if (caption != null) drawCaption(g, client);
+        if (caption != null && !SHORT) drawCaption(g, client);
         if (client.gui.screen() != null) drawMouse(g, client);
         drawTitle(g);
         if (dark > 0) g.fill(0, 0, g.guiWidth(), g.guiHeight(), (int) Math.round(dark * 255) << 24);
@@ -565,9 +580,9 @@ public final class Film {
         double at = ease(Math.clamp((now() - titleSince) / 8e8, 0, 1)), shown = title ? at : 1 - at;
         if (shown <= 0) return;
         // The icon and the letters fill the picture from 150 to 690
-        float scale = (float) (g.guiWidth() * .46 / 1800);
+        float scale = (float) (g.guiWidth() * (SHORT ? .8 : .46) / 1800);
         g.pose().pushMatrix();
-        g.pose().translate(g.guiWidth() / 2f, (float) (g.guiHeight() * .42 + (title ? 8 * (1 - at) : 0)));
+        g.pose().translate(g.guiWidth() / 2f, (float) (g.guiHeight() * (SHORT ? .3 : .42) + (title ? 8 * (1 - at) : 0)));
         g.pose().scale(scale);
         g.blit(RenderPipelines.GUI_TEXTURED, TITLE, -900, -420, 0, 0, 1800, 757, 1800, 757, (int) Math.round(shown * 255) << 24 | 0xffffff);
         g.pose().popMatrix();

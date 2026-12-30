@@ -52,7 +52,8 @@ class VideoGameTest : FabricClientGameTest {
         val height = (System.getenv("VIDEO_HEIGHT") ?: "1080").toInt()
         Stage.create(context, SEED).use { world ->
             game = world
-            context.window(height * 16 / 9, height, height / 360)
+            if (Film.SHORT) context.window(height * 9 / 16, height, height / 768) else context.window(height * 16 / 9, height, height / 360)
+            if (Film.SHORT) context.onClient { it.options.fov().set(92) }
             Config.get().setDesign(Design.LIGHT)
             Stage.clear(context, game, GROUND)
             Shed(context, game, GROUND).build()
@@ -69,12 +70,15 @@ class VideoGameTest : FabricClientGameTest {
             context.waitTicks(200)
             film.start(file)
             try {
-                intro()
-                bookmark()
-                search()
-                browse()
-                sort()
-                film.fadeOut(1.2)
+                if (Film.SHORT) shorts(System.getenv("SHORT"))
+                else {
+                    intro()
+                    bookmark()
+                    search()
+                    browse()
+                    sort()
+                    film.fadeOut(1.2)
+                }
                 film.stop()
             } catch (error: Throwable) {
                 // Minecraft kann beim Schließen der Welt abstürzen und diesen Fehler verdecken.
@@ -160,6 +164,41 @@ class VideoGameTest : FabricClientGameTest {
         film.until({ it.gui.screen() is BookScreen }, 20)
     }
 
+    /** Kurze Videos im Hochformat, aus denselben Szenen und Sätzen. */
+    private fun shorts(name: String) {
+        when (name) {
+            "1" -> {
+                film.cut { view(1.0, 2.5, 178, -4) }
+                film.look(spot(.5, 1.8, -9.0), .5)
+                question()
+                search()
+            }
+            "2" -> {
+                film.cut { rememberAll() }
+                pockets()
+            }
+            else -> {
+                film.cut { view(1.0, 1.5, 178, -4) }
+                film.look(spot(-2.0, 1.6, -11.0), 1.5)
+                film.walk(.5, -5.4, .06)
+                film.voice("honest")
+                film.cue(3.0)
+                film.look(spot(2.5, 1.6, -11.0), 2.2)
+                film.pause(.5)
+                bookmark()
+                film.cut {
+                    rememberAll()
+                    view(.5, -4.0, 180, -2)
+                }
+                browse()
+            }
+        }
+        film.title(true)
+        film.hold(.3)
+        film.voice("links")
+        film.pause(1.2)
+    }
+
     private fun intro() {
         film.look(spot(.5, 2.0, -9.0), 2.0)
         film.fadeIn(1.4)
@@ -168,6 +207,10 @@ class VideoGameTest : FabricClientGameTest {
         film.hold(3.6)
         film.title(false)
         film.hold(.9)
+        question()
+    }
+
+    private fun question() {
         film.voice("intro")
         film.walk(.5, -5.4, .06)
         film.cue(3.4)
@@ -314,6 +357,11 @@ class VideoGameTest : FabricClientGameTest {
 
     /** Volle Taschen: erst alles auf einmal, dann die beiden Ansichten für ein einzelnes Item. */
     private fun sort() {
+        pockets()
+        modes()
+    }
+
+    private fun pockets() {
         film.cut {
             context.onClient { Marker.clear(); Settings.sortView = SortView.INVENTORY }
             POCKETS.forEachIndexed { slot, item -> run("item replace entity @p hotbar.$slot with minecraft:$item") }
@@ -347,7 +395,9 @@ class VideoGameTest : FabricClientGameTest {
         store(Items.REDSTONE)
         film.pause(.3)
         close()
+    }
 
+    private fun modes() {
         film.voice("modes")
         film.say(null, "Two more modes in the settings")
         film.cue(1.4)
