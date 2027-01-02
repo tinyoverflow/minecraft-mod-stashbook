@@ -1,10 +1,12 @@
 package me.tinyoverflow.stashbook.client.book
 
 import me.tinyoverflow.stashbook.client.ItemData
+import me.tinyoverflow.stashbook.client.ItemGroups
 import me.tinyoverflow.stashbook.client.ItemTraits
 import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.HitGroup
 import me.tinyoverflow.stashbook.core.ItemKey
+import me.tinyoverflow.stashbook.core.Label
 import me.tinyoverflow.stashbook.core.SlotEntry
 import me.tinyoverflow.stashbook.core.StackData
 import me.tinyoverflow.stashbook.core.StorageKind
@@ -70,10 +72,13 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
 
     fun name(item: ItemKey): String = names.getOrPut(item) {
         val stack = stack(item)
-        if (stack.isEmpty) return@getOrPut item.id
+        if (stack.isEmpty) item.id else name(stack, item)
+    }
+
+    private fun name(stack: ItemStack, item: ItemKey): String {
         val name = cleanName(stack.hoverName.string) ?: item.id
         val stored = stack.get(DataComponents.STORED_ENCHANTMENTS)?.entrySet().orEmpty()
-        if (stored.isEmpty()) name
+        return if (stored.isEmpty()) name
         else name + ": " + stored.map { Enchantment.getFullname(it.key, it.intValue).string }.sorted().joinToString()
     }
 
@@ -87,6 +92,19 @@ class Labels(private val client: Minecraft, stock: List<StoredContainer>, privat
         StorageKind.SHULKER_BOX -> SHULKER
         StorageKind.ENDER_CHEST -> ENDER
     }
+
+    /** „Nur Weiße Wolle“ oder „Wolle“. */
+    fun label(label: Label): String = when (label) {
+        is Label.Single -> tr("stashbook.label.single", stack(label).let { if (it.isEmpty) label.item.id else name(it, label.item) })
+        is Label.Group -> ItemGroups.name(label.id).string
+    }
+
+    fun icon(label: Label): ItemStack = when (label) {
+        is Label.Single -> stack(label)
+        is Label.Group -> ItemGroups.icon(label.id)
+    }
+
+    private fun stack(label: Label.Single): ItemStack = label.data?.let(::decode) ?: stack(label.item)
 
     fun kind(kind: StorageKind): String = tr(
         when (kind) {

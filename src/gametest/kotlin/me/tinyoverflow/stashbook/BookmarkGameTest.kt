@@ -105,8 +105,8 @@ class BookmarkGameTest : FabricClientGameTest {
             val button = checkNotNull(button(client)) { "Lesezeichen fehlt nach Größenänderung" }
             val screen = client.gui.screen() as AbstractContainerScreen<*>
             check(button.x >= 0 && button.y >= 0 && button.right <= screen.width && button.bottom <= screen.height) { "Außerhalb: ${button.rectangle}" }
-            val right = screen.menu.slots.maxOf { it.x } + 18
-            check(button.x >= (screen.width - 176) / 2 + right) { "Lesezeichen liegt auf Plätzen" }
+            val left = screen.menu.slots.minOf { it.x }
+            check(button.right <= (screen.width - 176) / 2 + left) { "Lesezeichen liegt auf Plätzen" }
         }
         context.window(1680, 944, 4)
         context.closeContainer()

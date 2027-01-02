@@ -72,7 +72,7 @@ class SettingsGameTest : FabricClientGameTest {
         context.takeScreenshot("settings-no-world")
         check(context.settings(TextInput::class.java).isEmpty()) { "Welten ohne Welt" }
         context.openCategory(Category.CAPTURE)
-        check(context.settings(SettingRow::class.java).size == 2) { "Schalter fehlen im Hauptmenü" }
+        check(context.settings(SettingRow::class.java).size == 3) { "Schalter fehlen im Hauptmenü" }
         context.input.pressKey(InputConstants.KEY_ESCAPE)
         context.waitForScreen(TitleScreen::class.java)
     }

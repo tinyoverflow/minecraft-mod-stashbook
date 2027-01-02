@@ -1,6 +1,7 @@
 package me.tinyoverflow.stashbook.client
 
 import me.tinyoverflow.stashbook.core.ItemKey
+import me.tinyoverflow.stashbook.core.Label
 import me.tinyoverflow.stashbook.core.SlotEntry
 import me.tinyoverflow.stashbook.core.storagesFor
 import net.minecraft.client.Minecraft
@@ -17,7 +18,7 @@ object SortingSlots {
     private const val FILL = 0x90000000.toInt() or Sorting.MOST
     private const val SIZE = 16
 
-    private data class Seen(val open: OpenContainer, val slots: List<SlotEntry>, val carried: Map<ItemKey, Int>, val range: Int?)
+    private data class Seen(val open: OpenContainer, val slots: List<SlotEntry>, val labels: List<Label>, val carried: Map<ItemKey, Int>, val range: Int?)
 
     private var seen: Seen? = null
 
@@ -36,12 +37,12 @@ object SortingSlots {
             marks = emptyMap()
             return
         }
-        val now = Seen(open, live.slots, Sorting.carried(player), Settings.sortRange)
+        val now = Seen(open, live.slots, live.labels, Sorting.carried(player), Settings.sortRange)
         if (now != seen) {
             seen = now
             // Der Bestand kennt den offenen Behälter nur so, wie er beim Öffnen war.
             val containers = open.stash.state.containers.map { if (it.id == live.id) live else it }
-            welcome = storagesFor(containers, now.carried, open.place.world, player.blockPosition().toPoint(), Settings.sortRange)
+            welcome = storagesFor(containers, now.carried, open.place.world, player.blockPosition().toPoint(), Settings.sortRange, ItemGroups)
                 .filterValues { hits -> hits.any { it.container.id == live.id } }.keys
         }
         marks = buildMap {

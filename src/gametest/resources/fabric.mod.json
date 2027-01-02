@@ -10,6 +10,7 @@
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.StoreGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.CaptureGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.BookmarkGameTest" },
+      { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.LabelGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.PresenceGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.StoredBookGameTest" },
       { "adapter": "kotlin", "value": "me.tinyoverflow.stashbook.ContainersGameTest" },

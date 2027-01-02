@@ -14,6 +14,7 @@
             <ItemSlot Item="{Binding item}" Count="{Binding count}" Highlighted="{Binding highlighted}" Faded="{Binding faded}" Tooltip="{Binding tooltip}"/>
         </ItemGrid>
         <Column Gap="1">
+            <TextLine Name="label" Text="{Binding label}" Visible="{Binding labelled}"/>
             <TextLine Text="{Binding seen}" Style="Muted"/>
             <TextLine Text="{Binding filled}" Style="Muted"/>
         </Column>

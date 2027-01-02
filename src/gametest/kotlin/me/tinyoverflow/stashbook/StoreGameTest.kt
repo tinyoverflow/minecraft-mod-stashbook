@@ -8,6 +8,7 @@ import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.ItemCount
 import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.KnownWorld
+import me.tinyoverflow.stashbook.core.Label
 import me.tinyoverflow.stashbook.core.Place
 import me.tinyoverflow.stashbook.core.SlotEntry
 import me.tinyoverflow.stashbook.core.StashState
@@ -58,7 +59,7 @@ class StoreGameTest : FabricClientGameTest {
             StoredContainer(
                 "id-1", server, "g1", listOf(Place(world.copy(server = server), BlockPoint(1, -2, 3))), StorageKind.CHEST, "Lager", 27,
                 data.mapIndexed { i, tag -> SlotEntry(i, ItemKey("x:$i", "v"), i + 1, listOf(ItemCount(ItemKey("x:drin"), 3)), StackTag(tag)) },
-                Instant.ofEpochMilli(1234567),
+                Instant.ofEpochMilli(1234567), listOf(Label.Single(ItemKey("x:0", "v")), Label.Single(ItemKey("x:1")), Label.Group("wool"), Label.Group("soil", setOf("minecraft:flint"))),
             ),
             StoredContainer("id-2", server, "g1", emptyList(), StorageKind.ENDER_CHEST, null, 27, emptyList(), Instant.ofEpochMilli(5)),
         ),

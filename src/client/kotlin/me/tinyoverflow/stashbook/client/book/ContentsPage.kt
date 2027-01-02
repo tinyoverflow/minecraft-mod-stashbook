@@ -32,6 +32,8 @@ class ContentsPage(private val labels: Labels, private val actions: BookActions,
     val subtitle: String get() = hit?.let { listOfNotNull(labels.kind(it.container.kind), labels.place(it)).joinToString(" · ") }.orEmpty()
     val seen: String get() = container?.let { labels.seenExactly(it.lastSeen) }.orEmpty()
     val filled: String get() = container?.let(labels::filled).orEmpty()
+    val labelled: Boolean get() = container?.labels.orEmpty().isNotEmpty()
+    val label: String get() = labels.tr("stashbook.label.line", container?.labels.orEmpty().joinToString(transform = labels::label))
     val canMark: Boolean get() = hit?.place != null
     val markLabel: String get() = labels.mark(hit)
 

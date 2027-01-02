@@ -79,6 +79,11 @@ class Stash(initial: StashState) {
         return true
     }
 
+    fun label(id: String, labels: List<Label>) {
+        val container = containers[id] ?: return
+        containers[id] = container.copy(labels = labels.merged())
+    }
+
     fun untrack(id: String) {
         val container = containers[id] ?: return
         drop(container)
@@ -205,7 +210,7 @@ class Stash(initial: StashState) {
         if (kept == null) return
         val newest = maxOf(old, kept, compareBy { it.lastSeen })
         containers -= old.id
-        containers[kept.id] = newest.copy(id = kept.id, group = into, places = (kept.places + old.places).distinct())
+        containers[kept.id] = newest.copy(id = kept.id, group = into, places = (kept.places + old.places).distinct(), labels = (kept.labels + old.labels).merged())
     }
 
     private fun store(capture: Capture) {
@@ -223,6 +228,7 @@ class Stash(initial: StashState) {
                 group = groupOf(capture.place.world),
                 places = if (ender) (known.flatMap { it.places } + capture.place).distinct() else capture.places,
                 kind = capture.kind, name = capture.name, size = capture.size, slots = capture.slots, lastSeen = capture.at,
+                labels = known.flatMap { it.labels }.merged(),
             ),
         )
     }

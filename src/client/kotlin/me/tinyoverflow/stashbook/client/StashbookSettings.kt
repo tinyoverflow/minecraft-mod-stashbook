@@ -30,6 +30,7 @@ object StashbookSettings : BookbinderMod {
         category("capture", "general").add(
             Setting.toggle(tr("auto"), value(false, { Settings.autoTrack }) { Settings.autoTrack = it }).setDescription(tr("auto.hint")),
             Setting.toggle(tr("bookmark"), value(true, { Settings.showBookmark }) { Settings.showBookmark = it }).setDescription(tr("bookmark.hint")),
+            Setting.toggle(tr("labels"), value(true, { Settings.showLabels }) { Settings.showLabels = it }).setDescription(tr("labels.hint")),
         )
         category("marking", "general").add(
             Setting.toggle(tr("walls"), value(true, { Settings.markThroughWalls }) { Settings.markThroughWalls = it }).setDescription(tr("walls.hint")),

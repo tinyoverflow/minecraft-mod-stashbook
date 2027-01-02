@@ -21,6 +21,7 @@ import net.minecraft.core.HolderLookup
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.BarrelBlock
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.EnderChestBlock
@@ -52,6 +53,9 @@ class OpenContainer internal constructor(
     val containerId: Int = screen.menu.containerId
     internal var contentSeen = false
 
+    /** Bleibt auch offen, wenn sich die Fenstergröße ändert. */
+    val labelNote = LabelNote(this)
+
     private val places = listOfNotNull(place, otherHalf?.let { Place(place.world, it) })
     val entry: StoredContainer? get() = places.firstNotNullOfOrNull { stash.find(it, kind) }
     val tracked: Boolean get() = entry != null
@@ -67,6 +71,9 @@ class OpenContainer internal constructor(
         }
         return Capture(place, otherHalf, kind, name(), slots.size, entries, Instant.now().truncatedTo(ChronoUnit.MILLIS))
     }
+
+    /** Jede Sorte, die gerade darin liegt, einmal. */
+    fun kinds(): List<ItemStack> = slots.map { it.item }.filter { !it.isEmpty }.distinctBy(ItemTraits::key)
 
     /** Der bekannte Behälter, aber mit dem, was gerade darin zu sehen ist. */
     fun live(): StoredContainer? {
@@ -150,9 +157,9 @@ object ContainerWatch {
     /** Fabric verwirft bei jeder Größenänderung alle Anmeldungen und Buttons einer Ansicht. */
     private fun attach(open: OpenContainer) {
         ScreenEvents.remove(open.screen).register(::closed)
-        if (!Settings.showBookmark) return
         val frame = open.screen as ContainerFrameAccessor
-        BookmarkButton.attach(open, frame.leftPos, frame.topPos, frame.imageWidth)
+        if (Settings.showBookmark) BookmarkButton.attach(open, frame.leftPos, frame.topPos)
+        if (Settings.showLabels) LabelButton.attach(open, frame)
     }
 
     /** Klick auf das Lesezeichen. */
@@ -167,10 +174,20 @@ object ContainerWatch {
         Session.changed(open.stash)
     }
 
+    /** Ohne Meldung: Wer gerade ein Etikett vergibt, sieht es schon an seinem Lesezeichen. */
+    fun track(open: OpenContainer) {
+        open.stash.track(open.snapshot() ?: return)
+        Session.changed(open.stash)
+    }
+
     private fun track(open: OpenContainer, capture: Capture) {
         open.stash.track(capture)
         open.entry?.let(Notices::added)
     }
+
+    /** Ob an dieser Stelle etwas von Stashbook über den Plätzen liegt. */
+    @JvmStatic
+    fun covers(screen: AbstractContainerScreen<*>, x: Double, y: Double): Boolean = active?.takeIf { it.screen === screen }?.labelNote?.covers(x, y) == true
 
     private fun closed(screen: Screen) {
         val open = active?.takeIf { it.screen === screen } ?: return

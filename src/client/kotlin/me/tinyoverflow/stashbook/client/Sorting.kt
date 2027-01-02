@@ -146,7 +146,7 @@ object Sorting {
         val before = if (carried == null) null else storages.keys
         carried = now
         stale = false
-        storages = storagesFor(stash.state.containers, now, world, player.blockPosition().toPoint(), Settings.sortRange)
+        storages = storagesFor(stash.state.containers, now, world, player.blockPosition().toPoint(), Settings.sortRange, ItemGroups)
         // Beim Laufen ändert sich die Anzahl ständig, gemeldet werden nur Anfang und Ende.
         if (before == null || before.isNotEmpty() && storages.isEmpty()) say(player, when (val count = inventoryHits.size) {
             0 -> Component.translatable("stashbook.sort.inventory.none")
@@ -172,7 +172,7 @@ object Sorting {
         if (wanted.item == chosenFor && !stale && !outdated(player, world)) return
 
         val position = player.blockPosition().toPoint()
-        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange, Settings.sortView == SortView.ALL)
+        val next = storageFor(stash.state.containers, wanted.item, wanted.stackSize, world, position, Settings.sortRange, Settings.sortView == SortView.ALL, ItemGroups)
         val news = wanted.item != chosenFor || !same(next, target)
         choose(wanted.item, next)
         if (news) announce(client, player, stash, next)

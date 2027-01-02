@@ -4,6 +4,7 @@ import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.ItemCount
 import me.tinyoverflow.stashbook.core.ItemKey
 import me.tinyoverflow.stashbook.core.KnownWorld
+import me.tinyoverflow.stashbook.core.Label
 import me.tinyoverflow.stashbook.core.Place
 import me.tinyoverflow.stashbook.core.SlotEntry
 import me.tinyoverflow.stashbook.core.StashState
@@ -55,6 +56,7 @@ object StashNbt {
                     putLong("seen", container.lastSeen.toEpochMilli())
                     put("places", container.places.toTagList(::place))
                     put("slots", container.slots.toTagList(::slot))
+                    if (container.labels.isNotEmpty()) put("labels", container.labels.toTagList(::label))
                 }
             })
             put("excluded", state.excluded.toTagList(::place))
@@ -92,13 +94,33 @@ object StashNbt {
                     size = it.getInt("size").orElseThrow(),
                     slots = it.tags("slots").map(::readSlot),
                     lastSeen = Instant.ofEpochMilli(it.getLong("seen").orElseThrow()),
+                    labels = it.tags("labels").mapNotNull(::readLabel),
                 )
             },
             worlds = worlds.filter { it.group.isNotEmpty() },
             excluded = tag.tags("excluded").map(::place).toSet(),
-            excludedEnder = tag.getListOrEmpty("excluded_ender").mapNotNull { it.asString().orElse(null) }.toSet(),
+            excludedEnder = tag.strings("excluded_ender"),
         )
     }
+
+    private fun CompoundTag.strings(key: String): Set<String> = getListOrEmpty(key).mapNotNull { it.asString().orElse(null) }.toSet()
+
+    private fun label(label: Label) = CompoundTag().apply {
+        when (label) {
+            is Label.Single -> {
+                putString("item", label.item.id)
+                if (label.item.variant.isNotEmpty()) putString("variant", label.item.variant)
+                (label.data as? StackTag)?.let { put("stack", it.tag) }
+            }
+            is Label.Group -> {
+                putString("group", label.id)
+                if (label.without.isNotEmpty()) put("without", ListTag().apply { label.without.forEach { add(StringTag.valueOf(it)) } })
+            }
+        }
+    }
+
+    private fun readLabel(tag: CompoundTag): Label? =
+        tag.getString("group").map<Label> { Label.Group(it, tag.strings("without")) }.orElse(null) ?: if (tag.contains("item")) Label.Single(readItem(tag), tag.getCompound("stack").map(::StackTag).orElse(null)) else null
 
     private fun slot(entry: SlotEntry) = item(entry.item, entry.count).apply {
         putInt("slot", entry.slot)

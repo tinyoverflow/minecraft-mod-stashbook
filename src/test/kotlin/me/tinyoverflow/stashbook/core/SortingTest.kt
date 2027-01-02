@@ -118,4 +118,68 @@ class SortingTest {
     @Test fun `andere Server und fremde Items zaehlen nicht`() {
         assertEquals(SortTarget.None, target(container("f", foreign, 1, stacks(1)), container("d", overworld, 1, stacks(1, dirt))))
     }
+
+    private val andesite = ItemKey("x:andesit")
+    /** „x:steine“ ist genauer als „x:alles“. */
+    private val groups = Groups { item, group ->
+        when (group) {
+            "x:steine" -> if (item == stone || item == andesite) 2 else 0
+            "x:alles" -> 1
+            else -> 0
+        }
+    }
+    private val exact = Label.Single(stone)
+    private val stones = Label.Group("x:steine")
+    private val everything = Label.Group("x:alles")
+    private fun labelled(id: String, x: Int, vararg labels: Label, slots: List<SlotEntry> = emptyList()) = container(id, overworld, x, slots).copy(labels = labels.toList())
+    private fun sorted(vararg stock: StoredContainer, item: ItemKey = stone, all: Boolean = false) =
+        storageFor(stock.toList(), item, 64, overworld, BlockPoint(0, 64, 0), 64, all, groups)
+    private fun nearest(vararg stock: StoredContainer, item: ItemKey = stone) = assertIs<SortTarget.Near>(sorted(*stock, item = item)).hit.container.id
+
+    @Test fun `eine leere Kiste mit Etikett schlaegt das volle Lager`() {
+        val store = container("lager", overworld, 1, stacks(20))
+        assertEquals("leer", nearest(store, labelled("leer", 30, exact)))
+        assertEquals("leer", nearest(store, labelled("leer", 30, stones)))
+        assertEquals("lager", nearest(store, labelled("leer", 30, Label.Single(dirt))))
+    }
+
+    @Test fun `das genauere Etikett geht vor`() {
+        val all = arrayOf(labelled("alles", 1, everything), labelled("steine", 2, stones), labelled("genau", 3, exact))
+        assertEquals("genau", nearest(*all))
+        assertEquals("steine", nearest(*all, item = andesite))
+        assertEquals("alles", nearest(*all, item = dirt))
+    }
+
+    @Test fun `ist die Kiste mit Etikett voll oder zu weit weg, hilft die naechstbeste`() {
+        val full = labelled("voll", 1, exact, slots = stacks(27))
+        assertEquals("steine", nearest(full, labelled("steine", 9, stones), container("lager", overworld, 2, stacks(5))))
+        assertEquals("lager", nearest(full, labelled("weit", 90, exact), container("lager", overworld, 2, stacks(5))))
+        assertEquals("weit", assertIs<SortTarget.Far>(sorted(full, labelled("weit", 90, exact))).hit.container.id)
+        assertEquals(SortTarget.Full, sorted(full))
+    }
+
+    @Test fun `was aus der Gruppe gestrichen ist, gehoert nicht hinein`() {
+        val without = labelled("ohne", 1, stones.toggle(stone.id), slots = stacks(5))
+        assertEquals("ohne", nearest(without, item = andesite))
+        assertEquals(SortTarget.None, sorted(without))
+        assertEquals("lager", nearest(without, container("lager", overworld, 9, stacks(1))))
+        assertEquals("ohne", nearest(without.copy(labels = without.labels + exact)))
+        val found = storagesFor(listOf(without), mapOf(stone to 64, andesite to 64), overworld, BlockPoint(0, 64, 0), 64, groups)
+        assertEquals(setOf(andesite), found.keys)
+        assertEquals(stones, stones.toggle(stone.id).toggle(stone.id))
+    }
+
+    @Test fun `in der Ansicht aller Kisten steht das Etikett vorn`() {
+        val many = assertIs<SortTarget.Many>(sorted(container("lager", overworld, 1, stacks(20)), labelled("leer", 9, exact), labelled("gruppe", 3, stones), all = true))
+        assertEquals(listOf("leer", "lager", "gruppe"), many.hits.map { it.container.id })
+        assertEquals(1f, many.share(many.hits[0]))
+        assertEquals(0.5f, many.share(many.hits[1]))
+        assertEquals(1f, assertIs<SortTarget.Many>(sorted(labelled("leer", 9, exact), all = true)).let { it.share(it.hits.single()) })
+    }
+
+    @Test fun `das ganze Inventar folgt den Etiketten`() {
+        val stock = listOf(container("lager", overworld, 1, stacks(20) + SlotEntry(20, dirt, 9)), labelled("steine", 9, stones))
+        val found = storagesFor(stock, mapOf(stone to 64, andesite to 64, dirt to 64), overworld, BlockPoint(0, 64, 0), 64, groups)
+        assertEquals(mapOf(stone to listOf("steine"), andesite to listOf("steine"), dirt to listOf("lager")), found.mapValues { (_, hits) -> hits.map { it.container.id } })
+    }
 }

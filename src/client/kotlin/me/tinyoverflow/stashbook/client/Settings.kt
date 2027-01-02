@@ -32,6 +32,7 @@ object Settings {
 
     var autoTrack = false
     var showBookmark = true
+    var showLabels = true
     var markThroughWalls = true
 
     /** Toasts, wenn das Einsortieren an- oder ausgeht und wenn Behälter dazukommen oder verschwinden. */
@@ -55,6 +56,7 @@ object Settings {
             val json = JsonParser.parseString(Files.readString(file)).asJsonObject
             json.get("autoTrack")?.let { autoTrack = it.asBoolean }
             json.get("showBookmark")?.let { showBookmark = it.asBoolean }
+            json.get("showLabels")?.let { showLabels = it.asBoolean }
             json.get("markThroughWalls")?.let { markThroughWalls = it.asBoolean }
             json.get("toastSorting")?.let { toastSorting = it.asBoolean }
             json.get("toastContainers")?.let { toastContainers = it.asBoolean }
@@ -77,6 +79,7 @@ object Settings {
 
     private fun reset() {
         autoTrack = false
+        showLabels = true
         showBookmark = true
         markThroughWalls = true
         toastSorting = true
@@ -97,6 +100,7 @@ object Settings {
         val json = JsonObject()
         json.addProperty("autoTrack", autoTrack)
         json.addProperty("showBookmark", showBookmark)
+        json.addProperty("showLabels", showLabels)
         json.addProperty("markThroughWalls", markThroughWalls)
         json.addProperty("toastSorting", toastSorting)
         json.addProperty("toastContainers", toastContainers)

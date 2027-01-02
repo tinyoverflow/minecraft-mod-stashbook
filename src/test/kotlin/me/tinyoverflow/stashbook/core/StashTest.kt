@@ -305,4 +305,24 @@ class StashTest {
         assertTrue(all.first { it.kind == StorageKind.ENDER_CHEST }.places.isEmpty())
         assertEquals(2, all.size)
     }
+
+    private val wool = Label.Group("x:wolle")
+    private val brick = Label.Single(ItemKey("x:ziegel"))
+
+    @Test fun `Etiketten ueberstehen das erneute Erfassen`() {
+        stash.track(capture(at(0), 1))
+        stash.label(all.single().id, listOf(wool, wool))
+        stash.update(capture(at(0), 2))
+        assertEquals(listOf<Label>(wool), all.single().labels)
+        assertEquals(2, counts.single())
+    }
+
+    @Test fun `aus zwei Truhen wird eine mit beiden Etiketten`() {
+        stash.track(capture(at(0), 1))
+        stash.track(capture(at(1), 1))
+        stash.label(all[0].id, listOf(wool))
+        stash.label(all[1].id, listOf(wool, brick))
+        stash.update(capture(at(0), 2, StorageKind.LARGE_CHEST, half = 1))
+        assertEquals(setOf(wool, brick), all.single().labels.toSet())
+    }
 }

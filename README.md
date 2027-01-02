@@ -8,7 +8,7 @@ It runs entirely on your client. The server needs nothing installed, so it works
 
 ## How it works
 
-1. Open a chest and click the **bookmark** to its right. Stashbook now remembers this container.
+1. Open a chest and click the **bookmark** to its left. Stashbook now remembers this container.
 2. Press **B** to open the book.
 3. Type what you are looking for. The left page lists the matching items, the right page the containers they are in, nearest first.
 4. Double-click a container to highlight it in the world, even through walls. The highlight disappears once you open it.
@@ -37,12 +37,23 @@ The third view, **whole inventory**, is for coming home with full pockets. It hi
 | ![Four labelled barrels highlighted in blue, one for each kind of item in the hotbar that belongs there](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-inventory.jpg) | ![An open chest, and the slots of the inventory that belong in it marked in blue](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/sorting-slots.jpg) |
 | Coal, iron, redstone and oak logs each have their barrel. | **Blue background:** this item belongs in here. **Blue frame only:** a shulker box or bundle with something inside that belongs in here. |
 
+### Labels
+
+Took all the planks out of your plank chest? Put a **label** on it, and Stashbook still knows what belongs there. Open the container, click the name tag next to it, then click an item in the container or in your inventory. A small menu opens, and you choose how exact the label is: only this item, its kind (**all chests**, **all wooden stairs**), its material (**everything made of copper**) or where it is from. Every line shows examples of what it includes.
+
+- A label counts even if the container is empty, and for items you have never stored before.
+- The most exact label wins. Without a label, or when the labelled container is full, the contents decide as before.
+- Labelled containers get small bookmarks on the right. Point at one to pull out a note that lists everything that belongs in there. Click an item on it to exclude it, for example the flint from everything made of soil. The cross removes the whole label.
+
+### Distance
+
 Full containers are skipped in all views. Containers count up to 64 blocks away, and you can change that distance in the settings.
 
 ## Features
 
 - **Search everything:** chests, large chests, barrels, placed shulker boxes and ender chests. Items packed inside shulker boxes and bundles are found too. Sort the results by amount, name or distance.
 - **Sorting help:** shows you where the item in your hand, or everything in your inventory, belongs.
+- **Labels:** decide what belongs in a container, from a single item to groups such as all wooden stairs.
 - **Browse by category:** your items sorted into the groups of the creative inventory.
 - **All your containers:** see every container with its name, contents and distance.
 - **Statistics:** what you have the most and the least of, how many slots are used, and more.
