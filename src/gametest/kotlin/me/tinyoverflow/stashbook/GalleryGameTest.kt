@@ -1,8 +1,11 @@
 package me.tinyoverflow.stashbook
 
+import com.mojang.blaze3d.platform.InputConstants
+import me.tinyoverflow.bookbinder.api.Area
 import me.tinyoverflow.bookbinder.api.Design
 import me.tinyoverflow.bookbinder.internal.Config
 import me.tinyoverflow.stashbook.client.ContainerWatch
+import me.tinyoverflow.stashbook.client.LabelNote
 import me.tinyoverflow.stashbook.client.Marker
 import me.tinyoverflow.stashbook.client.Session
 import me.tinyoverflow.stashbook.client.Settings
@@ -15,9 +18,11 @@ import me.tinyoverflow.stashbook.core.BlockPoint
 import me.tinyoverflow.stashbook.core.Capture
 import me.tinyoverflow.stashbook.core.Hit
 import me.tinyoverflow.stashbook.core.ItemKey
+import me.tinyoverflow.stashbook.core.Label
 import me.tinyoverflow.stashbook.core.Place
 import me.tinyoverflow.stashbook.core.SlotEntry
 import me.tinyoverflow.stashbook.core.StorageKind
+import me.tinyoverflow.stashbook.mixin.ContainerFrameAccessor
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
@@ -25,6 +30,7 @@ import kotlin.io.path.name
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.world.item.Items
 import java.awt.image.BufferedImage
 import java.nio.file.Path
 import java.time.Instant
@@ -87,6 +93,7 @@ class GalleryGameTest : FabricClientGameTest {
 
             sorting(context, game, target)
             wholeInventory(context, game, target)
+            labels(context, game, target)
 
             partition(game)
             game.server.runCommand("tp @a 0.5 $FLOOR -2.5 -4 5")
@@ -172,6 +179,53 @@ class GalleryGameTest : FabricClientGameTest {
         context.closeContainer()
         context.input.pressKey(Sorting.key)
         context.onClient { Settings.sortView = SortView.BEST }
+        game.server.runCommand("clear @a")
+        context.waitTicks(3)
+    }
+
+    /** Eine Kiste bekommt Etiketten: das Menü neben einem Item und der Zettel mit allem, was in die Kiste gehört. */
+    private fun labels(context: ClientGameTestContext, game: TestSingleplayerContext, target: Path) {
+        listOf("diamond_pickaxe", "torch 41", "oak_stairs 38", "chest 12", "redstone 37", "hopper 5", "cooked_beef 12", "oak_log 23")
+            .forEachIndexed { slot, item -> game.server.runCommand("item replace entity @p hotbar.$slot with minecraft:$item") }
+        listOf("quartz 29", "spruce_stairs 16", "arrow 34", "iron_ingot 18", "string 11", "piston 7")
+            .forEachIndexed { slot, item -> game.server.runCommand("item replace entity @p inventory.${slot * 2} with minecraft:$item") }
+        context.waitTicks(20)
+        context.openAt(0, 4)
+        fun put(vararg labels: Label) = context.onClient {
+            Session.stash!!.label(ContainerWatch.active!!.entry!!.id, labels.toList())
+            Session.changed(Session.stash!!)
+        }
+        fun point(find: (LabelNote) -> Area) {
+            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
+                val area = find(ContainerWatch.active!!.labelNote)
+                area.centerX * it.window.guiScale to area.centerY * it.window.guiScale
+            }
+            context.input.setCursorPos(x, y)
+            context.waitTicks(10)
+        }
+        val quartz = Label.Single(ItemKey("minecraft:quartz"))
+        put(quartz, Label.Group("wooden_stairs"))
+        context.onClient { ContainerWatch.active!!.labelNote.toggle() }
+        // Die Truhe in der Hotbar
+        point {
+            val frame = ContainerWatch.active!!.screen as ContainerFrameAccessor
+            val slot = ContainerWatch.active!!.screen.menu.slots.last { slot -> slot.item.item === Items.CHEST }
+            Area(frame.leftPos + slot.x, frame.topPos + slot.y, 16, 16)
+        }
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+        context.waitTicks(3)
+        point { it.menu!!.spots[1] }
+        jpeg(context.takeScreenshot("gallery-labels-menu"), target.resolve("labels-menu.jpg"))
+
+        context.onClient { ContainerWatch.active!!.labelNote.toggle() }
+        put(quartz, Label.Group("wooden_stairs"), Label.Group("soil", setOf("minecraft:flint", "minecraft:clay_ball")), Label.Group("chests"))
+        context.waitTicks(3)
+        // Beim ersten Mal wandert das Lesezeichen unter der Maus weg, auf dem Zettel verdeckte ein Tooltip die Items.
+        repeat(2) { point { it.tabs[2] } }
+        jpeg(context.takeScreenshot("gallery-labels-note"), target.resolve("labels-note.jpg"))
+        put()
+        context.input.setCursorPos(1.0, 1.0)
+        context.closeContainer()
         game.server.runCommand("clear @a")
         context.waitTicks(3)
     }

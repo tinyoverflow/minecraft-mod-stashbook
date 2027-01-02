@@ -39,11 +39,16 @@ The third view, **whole inventory**, is for coming home with full pockets. It hi
 
 ### Labels
 
-Took all the planks out of your plank chest? Put a **label** on it, and Stashbook still knows what belongs there. Open the container, click the name tag next to it, then click an item in the container or in your inventory. A small menu opens, and you choose how exact the label is: only this item, its kind (**all chests**, **all wooden stairs**), its material (**everything made of copper**) or where it is from. Every line shows examples of what it includes.
+Took all the planks out of your plank chest? Put a **label** on it, and Stashbook still knows what belongs there. Open the container, click the name tag next to it, then click an item in the container or in your inventory. A small menu opens, and you choose how exact the label is: only this item, its kind (**all chests**, **all wooden stairs**), its material (**everything made of copper**) or where it is from.
+
+| Choose how exact | See what belongs there |
+| --- | --- |
+| ![A menu next to a chest in the inventory: only this item, chests or containers, each with examples](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/labels-menu.jpg) | ![A note next to an open chest lists dirt, sand and gravel, with flint and clay balls crossed out](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-stashbook/main/gallery/labels-note.jpg) |
+| Every line shows examples of what it includes. | Click an item to cross it out. Here, flint and clay balls do not belong in the chest. |
 
 - A label counts even if the container is empty, and for items you have never stored before.
 - The most exact label wins. Without a label, or when the labelled container is full, the contents decide as before.
-- Labelled containers get small bookmarks on the right. Point at one to pull out a note that lists everything that belongs in there. Click an item on it to exclude it, for example the flint from everything made of soil. The cross removes the whole label.
+- Labelled containers get small bookmarks on the right. Point at one to pull out a note that lists everything that belongs in there. Click an item on it to exclude it, and click it again to include it. The cross removes the whole label.
 
 ### Distance
 

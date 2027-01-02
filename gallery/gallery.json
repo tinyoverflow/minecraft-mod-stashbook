@@ -5,6 +5,8 @@
   { "file": "sorting-all.jpg", "title": "See every match", "description": "Or show all containers with the item, from blue for the most to red for little." },
   { "file": "sorting-inventory.jpg", "title": "Come home with full pockets", "description": "Or highlight every container that something in your inventory belongs to." },
   { "file": "sorting-slots.jpg", "title": "See what goes in", "description": "Open one of them, and the matching slots of your inventory are marked." },
+  { "file": "labels-menu.jpg", "title": "Label your containers", "description": "Decide what belongs in a container, from a single item to a whole group." },
+  { "file": "labels-note.jpg", "title": "Make exceptions", "description": "See everything that belongs in there, and cross out what does not." },
   { "file": "containers.png", "title": "Look inside from anywhere", "description": "Every container in your book, with its contents as you last saw them." },
   { "file": "categories.png", "title": "Browse by category", "description": "The same groups as in the creative inventory, sorted by amount." },
   { "file": "statistics.png", "title": "Know your storage", "description": "What you have the most of, what is running low and where you were last." },
